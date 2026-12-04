@@ -1,8 +1,9 @@
 # Stormaktstiden – pluggspel
 
 Ett quizspel för att plugga inför historieprovet om stormaktstiden (åk 6).
-70 frågor om Gustav II Adolf, drottning Kristina, Karl X & Karl XI, Karl XII,
-Östersjöväldet och livet på 1600-talet.
+113 frågor om Gustav II Adolf, drottning Kristina, Karl X & Karl XI, Karl XII,
+Östersjöväldet och livet på 1600-talet. 82 av dem kommer direkt ur Valters
+lektionsanteckningar och faktahäftet om kungarna.
 
 **Så funkar spelet**
 
@@ -12,6 +13,8 @@ Ett quizspel för att plugga inför historieprovet om stormaktstiden (åk 6).
 - Fel svar visar alltid rätt svar och en kort förklaring
 - Efter omgången listas allt du missade — och du kan öva bara på dem
 - **Lugnt läge** stänger av tid och liv om du bara vill repetera
+- **Bara mina anteckningar** kör enbart frågor som står i anteckningarna eller faktahäftet
+- Frågor ur anteckningarna visas med ett 📓-märke
 - Tangentbord: `1`–`4` svarar, `Enter` går vidare
 
 ## Filer
@@ -32,6 +35,7 @@ Ett quizspel för att plugga inför historieprovet om stormaktstiden (åk 6).
   r: 0,                                  // 0 = första svaret är rätt
   o: "Han dog vid Lützen den 6 november 1632.",   // förklaring
   k: "gustav",                           // kategori
+  n: 1,                                  // 1 = står i anteckningarna (valfritt)
 },
 ```
 

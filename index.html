@@ -132,6 +132,11 @@
 
   /* ---------- fråga ---------- */
   .raknare{font-size:13px;color:var(--blck-ljus);margin-bottom:6px}
+  .kalla{
+    display:inline-block;background:var(--guld-ljus);border:2px solid var(--guld);
+    color:#4a3410;border-radius:999px;padding:2px 11px;font-size:12px;font-weight:700;
+    margin-bottom:10px;
+  }
   .fraga{font-size:clamp(19px,4.4vw,24px);font-weight:700;margin:0 0 18px;line-height:1.35}
   .svar{display:grid;gap:10px}
   .alt{
@@ -228,6 +233,9 @@
       <div class="rad">
         <label class="vaxel"><input type="checkbox" id="lugnt"> 🧘 Lugnt läge <span style="font-weight:500;color:var(--blck-ljus)">(ingen tid, inga liv)</span></label>
       </div>
+      <div class="rad" style="margin-top:8px">
+        <label class="vaxel"><input type="checkbox" id="baraAnt"> 📓 Bara mina anteckningar <span style="font-weight:500;color:var(--blck-ljus)">(och faktahäftet)</span></label>
+      </div>
 
       <button class="knapp stor" id="starta">▶ Starta spelet</button>
       <p class="rekord" id="rekordtext"></p>
@@ -248,6 +256,7 @@
 
     <div class="kort">
       <div class="raknare" id="raknare"></div>
+      <div class="kalla gomd" id="kalla">📓 Står i dina anteckningar</div>
       <p class="fraga" id="fragetext"></p>
       <div class="svar" id="svar"></div>
       <div id="facit"></div>
@@ -333,14 +342,21 @@ function sparaRekord(v){
 }
 
 /* ---------- startsidan ---------- */
+
+/* alla frågor som matchar valda kategorier + ev. anteckningsfiltret */
+function valjPool(){
+  const bara = $("baraAnt").checked;
+  return FRAGOR.filter(f => valdaKat.has(f.k) && (!bara || f.n));
+}
+
 function byggChips(){
   const c = $("chips");
   c.innerHTML = "";
   KATEGORIER.forEach(kat => {
-    const antal = FRAGOR.filter(f => f.k === kat.id).length;
     const b = document.createElement("button");
     b.className = "chip pa";
-    b.innerHTML = `<span>${kat.emoji}</span><span>${kat.namn}</span><span class="antal">${antal}</span>`;
+    b.dataset.kat = kat.id;
+    b.innerHTML = `<span>${kat.emoji}</span><span>${kat.namn}</span><span class="antal"></span>`;
     b.onclick = () => {
       if (valdaKat.has(kat.id)) valdaKat.delete(kat.id);
       else valdaKat.add(kat.id);
@@ -352,9 +368,20 @@ function byggChips(){
 }
 
 function uppdateraStart(){
-  const n = FRAGOR.filter(f => valdaKat.has(f.k)).length;
+  const bara = $("baraAnt").checked;
+
+  // siffran på varje chip ska visa hur många frågor som faktiskt ingår
+  [...$("chips").children].forEach(b => {
+    const antal = FRAGOR.filter(f => f.k === b.dataset.kat && (!bara || f.n)).length;
+    b.querySelector(".antal").textContent = antal;
+  });
+
+  const n = valjPool().length;
   $("starta").disabled = n === 0;
-  $("starta").textContent = n === 0 ? "Välj minst ett område" : `▶ Starta spelet (${Math.min(n, ANTAL_FRAGOR)} frågor)`;
+  $("starta").textContent = n === 0
+    ? "Inga frågor med de här valen"
+    : `▶ Starta spelet (${Math.min(n, ANTAL_FRAGOR)} frågor)`;
+
   const r = hamtaRekord();
   $("rekordtext").textContent = r > 0 ? `🏆 Ditt rekord: ${r} poäng` : "Inget rekord än – dags att sätta ett!";
 }
@@ -379,6 +406,7 @@ function naastaFraga(){
   const f = omgang[index];
 
   $("raknare").textContent = `Fråga ${index + 1} av ${omgang.length}`;
+  $("kalla").classList.toggle("gomd", !f.n);
   $("fragetext").textContent = f.f;
   $("facit").innerHTML = "";
   $("nasta").classList.add("gomd");
@@ -528,10 +556,8 @@ function slutaSpel(){
 }
 
 /* ---------- knappar ---------- */
-$("starta").onclick = () => {
-  const pool = FRAGOR.filter(f => valdaKat.has(f.k));
-  startaOmgang(blanda(pool).slice(0, ANTAL_FRAGOR));
-};
+$("starta").onclick = () => startaOmgang(blanda(valjPool()).slice(0, ANTAL_FRAGOR));
+$("baraAnt").onchange = uppdateraStart;
 $("nasta").onclick    = naastaFraga;
 $("igen").onclick     = () => $("starta").onclick();
 $("tillbaka").onclick = () => { visa("start"); uppdateraStart(); };
