@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stormaktstiden – plugga inför provet</title>
+<meta name="description" content="Plugga inför historieprovet om stormaktstiden genom ett quizspel.">
+<style>
+  :root{
+    --pergament:#f6ead1;
+    --pergament-m:#efdfbe;
+    --papper:#fdf6e6;
+    --blck:#3a2c1c;
+    --blck-ljus:#6b5a44;
+    --blaa:#2f5d86;
+    --blaa-m:#3f73a1;
+    --guld:#c08a2b;
+    --guld-ljus:#e0ab4a;
+    --gron:#4e8b4a;
+    --gron-ljus:#dff0d6;
+    --rod:#b14a33;
+    --rod-ljus:#f7ddd5;
+    --kant:#d6c19a;
+    --skugga:0 3px 0 rgba(90,70,40,.22);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    color:var(--blck);
+    background:
+      radial-gradient(900px 500px at 50% -10%, #cfe6f5 0%, rgba(207,230,245,0) 70%),
+      linear-gradient(#bfe0f2 0%, #e6f1e2 38%, #f6ead1 38%, #f1e2c4 100%);
+    background-attachment:fixed;
+    min-height:100vh;
+    padding:16px 14px 60px;
+    line-height:1.5;
+  }
+  /* liten kulle längst ner, ritad med css */
+  body::after{
+    content:"";position:fixed;left:0;right:0;bottom:0;height:70px;
+    background:
+      radial-gradient(120px 50px at 12% 100%, #7fb36a 0 99%, transparent 100%),
+      radial-gradient(180px 60px at 55% 100%, #8cbd74 0 99%, transparent 100%),
+      radial-gradient(140px 45px at 92% 100%, #79ad64 0 99%, transparent 100%),
+      linear-gradient(#8cbd74,#6fa55c);
+    z-index:-1;
+  }
+  .wrap{max-width:720px;margin:0 auto}
+
+  /* ---------- kort ---------- */
+  .kort{
+    background:var(--papper);
+    border:2px solid var(--kant);
+    border-radius:14px;
+    box-shadow:var(--skugga);
+    padding:20px;
+  }
+
+  /* ---------- startsida ---------- */
+  .banderoll{text-align:center;margin-bottom:14px}
+  .banderoll .krona{font-size:40px;line-height:1}
+  h1{
+    font-size:clamp(26px,6vw,40px);margin:4px 0 2px;letter-spacing:.5px;
+    font-weight:800;color:var(--blaa);
+    text-shadow:0 2px 0 #fff;
+  }
+  .under{margin:0;color:var(--blck-ljus);font-size:15px}
+  .provruta{
+    margin:12px auto 0;display:inline-block;
+    background:var(--guld-ljus);border:2px solid var(--guld);
+    color:#4a3410;border-radius:999px;padding:5px 16px;font-weight:700;font-size:14px;
+  }
+
+  h2{font-size:19px;margin:0 0 10px}
+  .hjalp{font-size:14px;color:var(--blck-ljus);margin:0 0 12px}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{
+    border:2px solid var(--kant);background:var(--pergament);
+    border-radius:10px;padding:9px 13px;font-size:15px;font-weight:600;
+    cursor:pointer;color:var(--blck);font-family:inherit;
+    display:flex;align-items:center;gap:7px;transition:transform .08s;
+  }
+  .chip:active{transform:translateY(2px)}
+  .chip.pa{background:var(--blaa);border-color:var(--blaa);color:#fff}
+  .chip .antal{font-size:12px;opacity:.75;font-weight:500}
+
+  .rad{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .vaxel{
+    display:flex;align-items:center;gap:9px;cursor:pointer;
+    background:var(--pergament);border:2px solid var(--kant);border-radius:10px;
+    padding:9px 13px;font-size:15px;font-weight:600;
+  }
+  .vaxel input{width:18px;height:18px;accent-color:var(--blaa);margin:0}
+
+  .knapp{
+    font-family:inherit;font-size:17px;font-weight:800;cursor:pointer;
+    border:none;border-radius:12px;padding:14px 24px;color:#fff;
+    background:var(--gron);box-shadow:0 4px 0 #3b6b38;transition:transform .07s,box-shadow .07s;
+  }
+  .knapp:active{transform:translateY(3px);box-shadow:0 1px 0 #3b6b38}
+  .knapp.bla{background:var(--blaa);box-shadow:0 4px 0 #214566}
+  .knapp.bla:active{box-shadow:0 1px 0 #214566}
+  .knapp.sekundar{background:var(--pergament-m);color:var(--blck);box-shadow:0 4px 0 var(--kant)}
+  .knapp.sekundar:active{box-shadow:0 1px 0 var(--kant)}
+  .knapp.stor{width:100%;margin-top:18px;font-size:19px;padding:16px}
+  .knapp[disabled]{opacity:.45;cursor:not-allowed}
+
+  .rekord{text-align:center;margin-top:14px;color:var(--blck-ljus);font-size:14px}
+
+  /* ---------- hud ---------- */
+  .hud{
+    display:flex;justify-content:space-between;align-items:center;gap:10px;
+    background:var(--pergament);border:2px solid var(--kant);border-radius:12px;
+    padding:9px 13px;margin-bottom:12px;flex-wrap:wrap;
+  }
+  .hud .bit{font-size:15px;font-weight:700;display:flex;align-items:center;gap:6px}
+  .hud .etikett{font-size:11px;font-weight:600;color:var(--blck-ljus);text-transform:uppercase;letter-spacing:.6px;display:block}
+  .liv{font-size:19px;letter-spacing:2px}
+  .multi{color:var(--guld);font-weight:800}
+  .multi.hog{animation:puls .5s ease}
+  @keyframes puls{0%{transform:scale(1)}40%{transform:scale(1.3)}100%{transform:scale(1)}}
+
+  .tidsspar{
+    height:10px;background:var(--pergament-m);border:2px solid var(--kant);
+    border-radius:999px;overflow:hidden;margin-bottom:14px;
+  }
+  .tidsspar i{display:block;height:100%;background:var(--gron);width:100%;transition:width .1s linear}
+  .tidsspar i.varning{background:var(--guld)}
+  .tidsspar i.fara{background:var(--rod)}
+
+  /* ---------- fråga ---------- */
+  .raknare{font-size:13px;color:var(--blck-ljus);margin-bottom:6px}
+  .fraga{font-size:clamp(19px,4.4vw,24px);font-weight:700;margin:0 0 18px;line-height:1.35}
+  .svar{display:grid;gap:10px}
+  .alt{
+    display:flex;align-items:center;gap:12px;text-align:left;width:100%;
+    font-family:inherit;font-size:16px;font-weight:600;color:var(--blck);
+    background:var(--pergament);border:2px solid var(--kant);border-radius:12px;
+    padding:14px 15px;cursor:pointer;box-shadow:0 3px 0 rgba(90,70,40,.16);
+    transition:transform .07s,box-shadow .07s,background .12s;
+  }
+  .alt:hover:not(:disabled){background:var(--pergament-m)}
+  .alt:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 rgba(90,70,40,.16)}
+  .alt .nr{
+    flex:0 0 28px;height:28px;border-radius:8px;background:var(--blaa);color:#fff;
+    display:grid;place-items:center;font-size:14px;font-weight:800;
+  }
+  .alt.ratt{background:var(--gron-ljus);border-color:var(--gron)}
+  .alt.ratt .nr{background:var(--gron)}
+  .alt.fel{background:var(--rod-ljus);border-color:var(--rod)}
+  .alt.fel .nr{background:var(--rod)}
+  .alt:disabled{cursor:default;opacity:1}
+  .alt.blek{opacity:.45}
+
+  .facit{
+    margin-top:16px;border-radius:12px;padding:14px 16px;border:2px solid;
+    animation:in .18s ease;
+  }
+  @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .facit.bra{background:var(--gron-ljus);border-color:var(--gron)}
+  .facit.dalig{background:var(--rod-ljus);border-color:var(--rod)}
+  .facit b{display:block;font-size:17px;margin-bottom:4px}
+  .facit p{margin:0;font-size:15px}
+  .facit .poang{float:right;font-weight:800;color:var(--gron)}
+
+  .flygpoang{
+    position:fixed;left:50%;top:35%;transform:translateX(-50%);
+    font-size:34px;font-weight:900;color:var(--gron);pointer-events:none;
+    text-shadow:0 2px 0 #fff;animation:flyg .9s ease-out forwards;z-index:50;
+  }
+  @keyframes flyg{
+    0%{opacity:0;transform:translate(-50%,10px) scale(.8)}
+    25%{opacity:1;transform:translate(-50%,-10px) scale(1.1)}
+    100%{opacity:0;transform:translate(-50%,-70px) scale(1)}
+  }
+
+  /* ---------- slut ---------- */
+  .slutpoang{font-size:52px;font-weight:900;color:var(--blaa);text-align:center;line-height:1;margin:6px 0}
+  .slutrad{text-align:center;color:var(--blck-ljus);margin:0 0 4px}
+  .nyttrekord{
+    text-align:center;background:var(--guld-ljus);border:2px solid var(--guld);
+    border-radius:10px;padding:8px;font-weight:800;color:#4a3410;margin:12px 0;
+  }
+  .listrubrik{margin:20px 0 8px;font-size:17px}
+  .missad{
+    background:var(--pergament);border:2px solid var(--kant);border-left:6px solid var(--rod);
+    border-radius:10px;padding:12px 14px;margin-bottom:9px;
+  }
+  .missad b{display:block;font-size:15px;margin-bottom:3px}
+  .missad .ratt-svar{font-size:15px;color:var(--gron);font-weight:700}
+  .missad .forkl{font-size:14px;color:var(--blck-ljus);margin-top:3px}
+  .knapprad{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+  .knapprad .knapp{flex:1;min-width:150px}
+
+  .gomd{display:none}
+  .fot{text-align:center;margin-top:22px;font-size:13px;color:#5d7a4f}
+  kbd{
+    background:var(--pergament-m);border:1px solid var(--kant);border-bottom-width:2px;
+    border-radius:5px;padding:1px 6px;font-size:12px;font-family:inherit;
+  }
+  @media(max-width:480px){
+    .kort{padding:16px}
+    .hud{padding:8px 10px}
+    .hud .bit{font-size:14px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===================== STARTSIDA ===================== -->
+  <section id="start">
+    <div class="banderoll">
+      <div class="krona">👑</div>
+      <h1>Stormaktstiden</h1>
+      <p class="under">Plugga inför historieprovet – genom att spela</p>
+      <div class="provruta">📅 Prov onsdag 9 december</div>
+    </div>
+
+    <div class="kort">
+      <h2>1. Vad vill du träna på?</h2>
+      <p class="hjalp">Klicka bort det du redan kan. Allt är på från början.</p>
+      <div class="chips" id="chips"></div>
+
+      <h2 style="margin-top:22px">2. Hur vill du spela?</h2>
+      <div class="rad">
+        <label class="vaxel"><input type="checkbox" id="lugnt"> 🧘 Lugnt läge <span style="font-weight:500;color:var(--blck-ljus)">(ingen tid, inga liv)</span></label>
+      </div>
+
+      <button class="knapp stor" id="starta">▶ Starta spelet</button>
+      <p class="rekord" id="rekordtext"></p>
+    </div>
+
+    <p class="fot">3 liv · svara snabbt för mer poäng · rätt i rad ger multiplikator</p>
+  </section>
+
+  <!-- ===================== SPEL ===================== -->
+  <section id="spel" class="gomd">
+    <div class="hud">
+      <div class="bit"><span><span class="etikett">Liv</span><span class="liv" id="liv">❤️❤️❤️</span></span></div>
+      <div class="bit"><span><span class="etikett">Poäng</span><span id="poang">0</span></span></div>
+      <div class="bit"><span><span class="etikett">Rätt i rad</span><span id="streak">0</span> <span class="multi" id="multi">×1</span></span></div>
+    </div>
+
+    <div class="tidsspar" id="tidsspar"><i id="tidsfyll"></i></div>
+
+    <div class="kort">
+      <div class="raknare" id="raknare"></div>
+      <p class="fraga" id="fragetext"></p>
+      <div class="svar" id="svar"></div>
+      <div id="facit"></div>
+      <button class="knapp bla stor gomd" id="nasta">Nästa fråga →</button>
+    </div>
+  </section>
+
+  <!-- ===================== SLUT ===================== -->
+  <section id="slut" class="gomd">
+    <div class="kort">
+      <p class="slutrad" id="slutrubrik"></p>
+      <div class="slutpoang" id="slutpoang">0</div>
+      <p class="slutrad" id="slutfacit"></p>
+      <div id="rekordruta"></div>
+      <div id="misslista"></div>
+      <div class="knapprad">
+        <button class="knapp" id="igen">↻ Spela igen</button>
+        <button class="knapp bla gomd" id="ovafel">🎯 Öva på felen</button>
+        <button class="knapp sekundar" id="tillbaka">← Till startsidan</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script src="fragor.js"></script>
+<script>
+/* =========================================================
+   SPELLOGIK
+   ========================================================= */
+
+const TID_PER_FRAGA = 20;      // sekunder
+const GRUNDPOANG    = 100;     // poäng för ett rätt svar
+const TIDSBONUS     = 10;      // extra poäng per sekund som är kvar
+const ANTAL_FRAGOR  = 20;      // frågor per omgång
+
+const $ = id => document.getElementById(id);
+
+let valdaKat   = new Set(KATEGORIER.map(k => k.id));
+let omgang     = [];   // frågorna i denna omgång
+let index      = 0;
+let poang      = 0;
+let streak     = 0;
+let liv        = 3;
+let lugnt      = false;
+let missade    = [];
+let timerId    = null;
+let tidKvar    = 0;
+let svarat     = false;
+
+/* ---------- hjälpfunktioner ---------- */
+function blanda(lista){
+  const a = lista.slice();
+  for (let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function multiplikator(){
+  if (streak >= 10) return 4;
+  if (streak >= 6)  return 3;
+  if (streak >= 3)  return 2;
+  return 1;
+}
+
+function visa(sektion){
+  ["start","spel","slut"].forEach(s => $(s).classList.toggle("gomd", s !== sektion));
+  window.scrollTo(0, 0);
+}
+
+/* localStorage kan vara avstängt (privat läge, filen öppnad direkt från disken).
+   Då ska spelet fungera ändå — bara utan att komma ihåg rekordet. */
+function hamtaRekord(){
+  try {
+    const v = parseInt(localStorage.getItem("stormakt_rekord") || "0", 10);
+    return isNaN(v) ? 0 : v;
+  } catch (e){ return 0; }
+}
+function sparaRekord(v){
+  try { localStorage.setItem("stormakt_rekord", String(v)); } catch (e){}
+}
+
+/* ---------- startsidan ---------- */
+function byggChips(){
+  const c = $("chips");
+  c.innerHTML = "";
+  KATEGORIER.forEach(kat => {
+    const antal = FRAGOR.filter(f => f.k === kat.id).length;
+    const b = document.createElement("button");
+    b.className = "chip pa";
+    b.innerHTML = `<span>${kat.emoji}</span><span>${kat.namn}</span><span class="antal">${antal}</span>`;
+    b.onclick = () => {
+      if (valdaKat.has(kat.id)) valdaKat.delete(kat.id);
+      else valdaKat.add(kat.id);
+      b.classList.toggle("pa");
+      uppdateraStart();
+    };
+    c.appendChild(b);
+  });
+}
+
+function uppdateraStart(){
+  const n = FRAGOR.filter(f => valdaKat.has(f.k)).length;
+  $("starta").disabled = n === 0;
+  $("starta").textContent = n === 0 ? "Välj minst ett område" : `▶ Starta spelet (${Math.min(n, ANTAL_FRAGOR)} frågor)`;
+  const r = hamtaRekord();
+  $("rekordtext").textContent = r > 0 ? `🏆 Ditt rekord: ${r} poäng` : "Inget rekord än – dags att sätta ett!";
+}
+
+/* ---------- starta en omgång ---------- */
+function startaOmgang(fragor){
+  omgang  = fragor;
+  index   = 0;
+  poang   = 0;
+  streak  = 0;
+  liv     = 3;
+  missade = [];
+  lugnt   = $("lugnt").checked;
+  visa("spel");
+  naastaFraga();
+}
+
+function naastaFraga(){
+  if (index >= omgang.length || (!lugnt && liv <= 0)) { slutaSpel(); return; }
+
+  svarat = false;
+  const f = omgang[index];
+
+  $("raknare").textContent = `Fråga ${index + 1} av ${omgang.length}`;
+  $("fragetext").textContent = f.f;
+  $("facit").innerHTML = "";
+  $("nasta").classList.add("gomd");
+
+  // blanda alternativen så rätt svar inte alltid står först
+  const alternativ = blanda(f.s.map((text, i) => ({ text, ratt: i === f.r })));
+  f._blandade = alternativ;
+
+  const box = $("svar");
+  box.innerHTML = "";
+  alternativ.forEach((alt, i) => {
+    const b = document.createElement("button");
+    b.className = "alt";
+    b.innerHTML = `<span class="nr">${i + 1}</span><span>${alt.text}</span>`;
+    b.onclick = () => svara(i);
+    box.appendChild(b);
+  });
+
+  uppdateraHud();
+  startaTimer();
+}
+
+/* ---------- timer ---------- */
+function startaTimer(){
+  stoppaTimer();
+  if (lugnt){ $("tidsspar").style.display = "none"; return; }
+  $("tidsspar").style.display = "block";
+  tidKvar = TID_PER_FRAGA;
+  ritaTid();
+  timerId = setInterval(() => {
+    tidKvar -= 0.1;
+    if (tidKvar <= 0){ tidKvar = 0; ritaTid(); svara(-1); return; }
+    ritaTid();
+  }, 100);
+}
+function stoppaTimer(){ if (timerId){ clearInterval(timerId); timerId = null; } }
+function ritaTid(){
+  const andel = tidKvar / TID_PER_FRAGA;
+  const f = $("tidsfyll");
+  f.style.width = (andel * 100) + "%";
+  f.className = andel < 0.25 ? "fara" : (andel < 0.5 ? "varning" : "");
+}
+
+/* ---------- svara ---------- */
+function svara(valtIndex){
+  if (svarat) return;
+  svarat = true;
+  stoppaTimer();
+
+  const f = omgang[index];
+  const knappar = [...$("svar").children];
+  let rattPlats = f._blandade.findIndex(a => a.ratt);
+  const korrekt = valtIndex === rattPlats;
+
+  knappar.forEach((b, i) => {
+    b.disabled = true;
+    if (i === rattPlats) b.classList.add("ratt");
+    else if (i === valtIndex) b.classList.add("fel");
+    else b.classList.add("blek");
+  });
+
+  const facit = $("facit");
+  if (korrekt){
+    streak++;
+    const bonus = lugnt ? 0 : Math.round(tidKvar) * TIDSBONUS;
+    const vunnet = (GRUNDPOANG + bonus) * multiplikator();
+    poang += vunnet;
+    facit.className = "facit bra";
+    facit.innerHTML = `<span class="poang">+${vunnet}</span><b>✔ Rätt!</b><p>${f.o}</p>`;
+    flygPoang("+" + vunnet);
+  } else {
+    streak = 0;
+    if (!lugnt) liv--;
+    missade.push({ fraga: f.f, ratt: f.s[f.r], forkl: f.o });
+    const rubrik = valtIndex === -1 ? "⏰ Tiden tog slut!" : "✘ Fel svar";
+    facit.className = "facit dalig";
+    facit.innerHTML = `<b>${rubrik}</b><p><b>Rätt svar:</b> ${f.s[f.r]}<br>${f.o}</p>`;
+  }
+
+  uppdateraHud();
+  index++;
+
+  const sista = index >= omgang.length || (!lugnt && liv <= 0);
+  const n = $("nasta");
+  n.textContent = sista ? "Se resultatet →" : "Nästa fråga →";
+  n.classList.remove("gomd");
+  n.focus({ preventScroll: true });
+}
+
+function flygPoang(text){
+  const d = document.createElement("div");
+  d.className = "flygpoang";
+  d.textContent = text;
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), 900);
+}
+
+function uppdateraHud(){
+  $("poang").textContent  = poang;
+  $("streak").textContent = streak;
+  const m = $("multi");
+  const nyMulti = "×" + multiplikator();
+  if (m.textContent !== nyMulti && multiplikator() > 1){
+    m.classList.remove("hog");
+    void m.offsetWidth;
+    m.classList.add("hog");
+  }
+  m.textContent = nyMulti;
+  $("liv").textContent = lugnt ? "∞" : ("❤️".repeat(Math.max(liv, 0)) + "🖤".repeat(Math.max(3 - liv, 0)));
+}
+
+/* ---------- slut ---------- */
+function slutaSpel(){
+  stoppaTimer();
+  const antalSvarade = index;
+  const ratt = antalSvarade - missade.length;
+
+  $("slutrubrik").textContent = (!lugnt && liv <= 0) ? "💀 Slut på liv!" : "🏁 Omgången är klar!";
+  $("slutpoang").textContent  = poang;
+  $("slutfacit").textContent  = `${ratt} rätt av ${antalSvarade} frågor`;
+
+  const rekord = hamtaRekord();
+  $("rekordruta").innerHTML = "";
+  if (poang > rekord){
+    sparaRekord(poang);
+    $("rekordruta").innerHTML = `<div class="nyttrekord">🏆 Nytt rekord! Gamla var ${rekord} poäng.</div>`;
+  } else if (rekord > 0){
+    $("rekordruta").innerHTML = `<p class="slutrad">Ditt rekord är ${rekord} poäng.</p>`;
+  }
+
+  const lista = $("misslista");
+  if (missade.length === 0){
+    lista.innerHTML = `<p class="listrubrik">🌟 Allt rätt – du kan det här!</p>`;
+    $("ovafel").classList.add("gomd");
+  } else {
+    lista.innerHTML = `<h3 class="listrubrik">Plugga på de här (${missade.length} st):</h3>` +
+      missade.map(m => `
+        <div class="missad">
+          <b>${m.fraga}</b>
+          <div class="ratt-svar">✔ ${m.ratt}</div>
+          <div class="forkl">${m.forkl}</div>
+        </div>`).join("");
+    $("ovafel").classList.remove("gomd");
+  }
+
+  visa("slut");
+}
+
+/* ---------- knappar ---------- */
+$("starta").onclick = () => {
+  const pool = FRAGOR.filter(f => valdaKat.has(f.k));
+  startaOmgang(blanda(pool).slice(0, ANTAL_FRAGOR));
+};
+$("nasta").onclick    = naastaFraga;
+$("igen").onclick     = () => $("starta").onclick();
+$("tillbaka").onclick = () => { visa("start"); uppdateraStart(); };
+$("ovafel").onclick   = () => {
+  const texter = new Set(missade.map(m => m.fraga));
+  startaOmgang(blanda(FRAGOR.filter(f => texter.has(f.f))));
+};
+
+/* ---------- tangentbord: 1-4 svarar, Enter går vidare ---------- */
+document.addEventListener("keydown", e => {
+  if ($("spel").classList.contains("gomd")) return;
+  if (!svarat && e.key >= "1" && e.key <= "4"){
+    const b = $("svar").children[+e.key - 1];
+    if (b) b.click();
+  } else if (svarat && (e.key === "Enter" || e.key === " ")){
+    e.preventDefault();
+    $("nasta").click();
+  }
+});
+
+/* ---------- igång ---------- */
+byggChips();
+uppdateraStart();
+</script>
+</body>
+</html>
