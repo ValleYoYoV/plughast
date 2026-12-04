@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Stormaktstiden – plugga inför provet</title>
-<meta name="description" content="Plugga inför historieprovet om stormaktstiden genom ett quizspel.">
+<meta name="description" content="Tre spel för att plugga inför historieprovet om stormaktstiden.">
 <style>
   :root{
     --pergament:#f6ead1;
@@ -13,7 +13,6 @@
     --blck:#3a2c1c;
     --blck-ljus:#6b5a44;
     --blaa:#2f5d86;
-    --blaa-m:#3f73a1;
     --guld:#c08a2b;
     --guld-ljus:#e0ab4a;
     --gron:#4e8b4a;
@@ -36,7 +35,6 @@
     padding:16px 14px 60px;
     line-height:1.5;
   }
-  /* liten kulle längst ner, ritad med css */
   body::after{
     content:"";position:fixed;left:0;right:0;bottom:0;height:70px;
     background:
@@ -48,28 +46,23 @@
   }
   .wrap{max-width:720px;margin:0 auto}
 
-  /* ---------- kort ---------- */
   .kort{
-    background:var(--papper);
-    border:2px solid var(--kant);
-    border-radius:14px;
-    box-shadow:var(--skugga);
-    padding:20px;
+    background:var(--papper);border:2px solid var(--kant);border-radius:14px;
+    box-shadow:var(--skugga);padding:20px;
   }
 
-  /* ---------- startsida ---------- */
+  /* ---------- startsidan ---------- */
   .banderoll{text-align:center;margin-bottom:14px}
   .banderoll .krona{font-size:40px;line-height:1}
   h1{
     font-size:clamp(26px,6vw,40px);margin:4px 0 2px;letter-spacing:.5px;
-    font-weight:800;color:var(--blaa);
-    text-shadow:0 2px 0 #fff;
+    font-weight:800;color:var(--blaa);text-shadow:0 2px 0 #fff;
   }
   .under{margin:0;color:var(--blck-ljus);font-size:15px}
   .provruta{
-    margin:12px auto 0;display:inline-block;
-    background:var(--guld-ljus);border:2px solid var(--guld);
-    color:#4a3410;border-radius:999px;padding:5px 16px;font-weight:700;font-size:14px;
+    margin:12px auto 0;display:inline-block;background:var(--guld-ljus);
+    border:2px solid var(--guld);color:#4a3410;border-radius:999px;
+    padding:5px 16px;font-weight:700;font-size:14px;
   }
 
   h2{font-size:19px;margin:0 0 10px}
@@ -77,34 +70,48 @@
 
   .chips{display:flex;flex-wrap:wrap;gap:8px}
   .chip{
-    border:2px solid var(--kant);background:var(--pergament);
-    border-radius:10px;padding:9px 13px;font-size:15px;font-weight:600;
-    cursor:pointer;color:var(--blck);font-family:inherit;
-    display:flex;align-items:center;gap:7px;transition:transform .08s;
+    border:2px solid var(--kant);background:var(--pergament);border-radius:10px;
+    padding:9px 13px;font-size:15px;font-weight:600;cursor:pointer;color:var(--blck);
+    font-family:inherit;display:flex;align-items:center;gap:7px;transition:transform .08s;
   }
   .chip:active{transform:translateY(2px)}
   .chip.pa{background:var(--blaa);border-color:var(--blaa);color:#fff}
   .chip .antal{font-size:12px;opacity:.75;font-weight:500}
 
-  .rad{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .rad{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
   .vaxel{
-    display:flex;align-items:center;gap:9px;cursor:pointer;
-    background:var(--pergament);border:2px solid var(--kant);border-radius:10px;
-    padding:9px 13px;font-size:15px;font-weight:600;
+    display:flex;align-items:center;gap:9px;cursor:pointer;background:var(--pergament);
+    border:2px solid var(--kant);border-radius:10px;padding:9px 13px;font-size:15px;font-weight:600;
   }
   .vaxel input{width:18px;height:18px;accent-color:var(--blaa);margin:0}
 
+  /* ---------- spelkorten ---------- */
+  .spelval{display:grid;gap:12px;margin-top:4px}
+  .spelkort{
+    display:flex;align-items:center;gap:14px;text-align:left;width:100%;
+    font-family:inherit;color:var(--blck);background:var(--pergament);
+    border:2px solid var(--kant);border-radius:14px;padding:14px 16px;cursor:pointer;
+    box-shadow:0 4px 0 rgba(90,70,40,.18);transition:transform .07s,box-shadow .07s,background .12s;
+  }
+  .spelkort:hover:not(:disabled){background:var(--pergament-m)}
+  .spelkort:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 rgba(90,70,40,.18)}
+  .spelkort:disabled{opacity:.45;cursor:not-allowed}
+  .spelkort .ikon{font-size:34px;flex:0 0 auto;line-height:1}
+  .spelkort .titel{font-size:18px;font-weight:800;display:block}
+  .spelkort .txt{font-size:14px;color:var(--blck-ljus)}
+  .spelkort .hs{font-size:13px;color:var(--guld);font-weight:700;display:block;margin-top:2px}
+
   .knapp{
-    font-family:inherit;font-size:17px;font-weight:800;cursor:pointer;
-    border:none;border-radius:12px;padding:14px 24px;color:#fff;
-    background:var(--gron);box-shadow:0 4px 0 #3b6b38;transition:transform .07s,box-shadow .07s;
+    font-family:inherit;font-size:17px;font-weight:800;cursor:pointer;border:none;
+    border-radius:12px;padding:14px 24px;color:#fff;background:var(--gron);
+    box-shadow:0 4px 0 #3b6b38;transition:transform .07s,box-shadow .07s;
   }
   .knapp:active{transform:translateY(3px);box-shadow:0 1px 0 #3b6b38}
   .knapp.bla{background:var(--blaa);box-shadow:0 4px 0 #214566}
   .knapp.bla:active{box-shadow:0 1px 0 #214566}
   .knapp.sekundar{background:var(--pergament-m);color:var(--blck);box-shadow:0 4px 0 var(--kant)}
   .knapp.sekundar:active{box-shadow:0 1px 0 var(--kant)}
-  .knapp.stor{width:100%;margin-top:18px;font-size:19px;padding:16px}
+  .knapp.stor{width:100%;margin-top:14px;font-size:19px;padding:16px}
   .knapp[disabled]{opacity:.45;cursor:not-allowed}
 
   .rekord{text-align:center;margin-top:14px;color:var(--blck-ljus);font-size:14px}
@@ -116,7 +123,10 @@
     padding:9px 13px;margin-bottom:12px;flex-wrap:wrap;
   }
   .hud .bit{font-size:15px;font-weight:700;display:flex;align-items:center;gap:6px}
-  .hud .etikett{font-size:11px;font-weight:600;color:var(--blck-ljus);text-transform:uppercase;letter-spacing:.6px;display:block}
+  .hud .etikett{
+    font-size:11px;font-weight:600;color:var(--blck-ljus);text-transform:uppercase;
+    letter-spacing:.6px;display:block;
+  }
   .liv{font-size:19px;letter-spacing:2px}
   .multi{color:var(--guld);font-weight:800}
   .multi.hog{animation:puls .5s ease}
@@ -130,21 +140,25 @@
   .tidsspar i.varning{background:var(--guld)}
   .tidsspar i.fara{background:var(--rod)}
 
-  /* ---------- fråga ---------- */
+  .avsluta{
+    background:none;border:none;font-family:inherit;font-size:14px;font-weight:600;
+    color:var(--blck-ljus);cursor:pointer;padding:4px 0;margin-bottom:8px;
+  }
+  .avsluta:hover{color:var(--blck);text-decoration:underline}
+
+  /* ---------- frågor ---------- */
   .raknare{font-size:13px;color:var(--blck-ljus);margin-bottom:6px}
   .kalla{
     display:inline-block;background:var(--guld-ljus);border:2px solid var(--guld);
-    color:#4a3410;border-radius:999px;padding:2px 11px;font-size:12px;font-weight:700;
-    margin-bottom:10px;
+    color:#4a3410;border-radius:999px;padding:2px 11px;font-size:12px;font-weight:700;margin-bottom:10px;
   }
   .fraga{font-size:clamp(19px,4.4vw,24px);font-weight:700;margin:0 0 18px;line-height:1.35}
   .svar{display:grid;gap:10px}
   .alt{
-    display:flex;align-items:center;gap:12px;text-align:left;width:100%;
-    font-family:inherit;font-size:16px;font-weight:600;color:var(--blck);
-    background:var(--pergament);border:2px solid var(--kant);border-radius:12px;
-    padding:14px 15px;cursor:pointer;box-shadow:0 3px 0 rgba(90,70,40,.16);
-    transition:transform .07s,box-shadow .07s,background .12s;
+    display:flex;align-items:center;gap:12px;text-align:left;width:100%;font-family:inherit;
+    font-size:16px;font-weight:600;color:var(--blck);background:var(--pergament);
+    border:2px solid var(--kant);border-radius:12px;padding:14px 15px;cursor:pointer;
+    box-shadow:0 3px 0 rgba(90,70,40,.16);transition:transform .07s,box-shadow .07s,background .12s;
   }
   .alt:hover:not(:disabled){background:var(--pergament-m)}
   .alt:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 rgba(90,70,40,.16)}
@@ -159,10 +173,7 @@
   .alt:disabled{cursor:default;opacity:1}
   .alt.blek{opacity:.45}
 
-  .facit{
-    margin-top:16px;border-radius:12px;padding:14px 16px;border:2px solid;
-    animation:in .18s ease;
-  }
+  .facit{margin-top:16px;border-radius:12px;padding:14px 16px;border:2px solid;animation:in .18s ease}
   @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
   .facit.bra{background:var(--gron-ljus);border-color:var(--gron)}
   .facit.dalig{background:var(--rod-ljus);border-color:var(--rod)}
@@ -171,22 +182,65 @@
   .facit .poang{float:right;font-weight:800;color:var(--gron)}
 
   .flygpoang{
-    position:fixed;left:50%;top:35%;transform:translateX(-50%);
-    font-size:34px;font-weight:900;color:var(--gron);pointer-events:none;
-    text-shadow:0 2px 0 #fff;animation:flyg .9s ease-out forwards;z-index:50;
+    position:fixed;left:50%;top:35%;transform:translateX(-50%);font-size:34px;font-weight:900;
+    color:var(--gron);pointer-events:none;text-shadow:0 2px 0 #fff;
+    animation:flyg .9s ease-out forwards;z-index:50;
   }
+  .flygpoang.dalig{color:var(--rod);font-size:28px}
   @keyframes flyg{
     0%{opacity:0;transform:translate(-50%,10px) scale(.8)}
     25%{opacity:1;transform:translate(-50%,-10px) scale(1.1)}
     100%{opacity:0;transform:translate(-50%,-70px) scale(1)}
   }
 
+  /* ---------- kungaracet ---------- */
+  .banruta{
+    background:var(--pergament);border:2px solid var(--kant);border-radius:14px;
+    padding:8px;margin-top:12px;
+  }
+  #r-canvas{
+    display:block;width:100%;max-width:420px;margin:0 auto;border-radius:10px;
+    touch-action:none;cursor:pointer;background:#8cbd74;
+  }
+  .ratt-hjalp{text-align:center;font-size:13px;color:var(--blck-ljus);margin:10px 0 0}
+  .pilar{display:flex;gap:10px;justify-content:center;margin-top:10px}
+  .pil{
+    font-family:inherit;font-size:28px;font-weight:800;line-height:1;cursor:pointer;
+    background:var(--blaa);color:#fff;border:none;border-radius:12px;
+    padding:10px 34px;box-shadow:0 4px 0 #214566;
+  }
+  .pil:active{transform:translateY(3px);box-shadow:0 1px 0 #214566}
+
+  /* ---------- para ihop ---------- */
+  .parplan{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+  .parkol{display:grid;gap:9px}
+  .parkol h3{
+    margin:0 0 2px;font-size:13px;text-transform:uppercase;letter-spacing:.6px;
+    color:var(--blck-ljus);
+  }
+  .parkort{
+    font-family:inherit;font-size:14px;font-weight:600;text-align:left;color:var(--blck);
+    background:var(--pergament);border:2px solid var(--kant);border-radius:11px;
+    padding:11px 12px;cursor:pointer;box-shadow:0 3px 0 rgba(90,70,40,.16);
+    transition:transform .07s,box-shadow .07s,background .12s;line-height:1.35;
+  }
+  .parkort:hover:not(:disabled){background:var(--pergament-m)}
+  .parkort.svar{font-weight:700;background:#eef3f7;border-color:#bcd2e2}
+  .parkort.vald{background:var(--blaa);border-color:var(--blaa);color:#fff}
+  .parkort.klar{background:var(--gron-ljus);border-color:var(--gron);opacity:.85;cursor:default;box-shadow:none}
+  .parkort.fel{animation:skaka .4s ease;background:var(--rod-ljus);border-color:var(--rod)}
+  @keyframes skaka{
+    0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}
+    40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}
+  }
+  .minimarke{margin-right:5px}
+
   /* ---------- slut ---------- */
   .slutpoang{font-size:52px;font-weight:900;color:var(--blaa);text-align:center;line-height:1;margin:6px 0}
   .slutrad{text-align:center;color:var(--blck-ljus);margin:0 0 4px}
   .nyttrekord{
-    text-align:center;background:var(--guld-ljus);border:2px solid var(--guld);
-    border-radius:10px;padding:8px;font-weight:800;color:#4a3410;margin:12px 0;
+    text-align:center;background:var(--guld-ljus);border:2px solid var(--guld);border-radius:10px;
+    padding:8px;font-weight:800;color:#4a3410;margin:12px 0;
   }
   .listrubrik{margin:20px 0 8px;font-size:17px}
   .missad{
@@ -209,6 +263,8 @@
     .kort{padding:16px}
     .hud{padding:8px 10px}
     .hud .bit{font-size:14px}
+    .parplan{gap:7px}
+    .parkort{font-size:13px;padding:9px 10px}
   }
 </style>
 </head>
@@ -216,11 +272,11 @@
 <div class="wrap">
 
   <!-- ===================== STARTSIDA ===================== -->
-  <section id="start">
+  <section id="vy-start">
     <div class="banderoll">
       <div class="krona">👑</div>
       <h1>Stormaktstiden</h1>
-      <p class="under">Plugga inför historieprovet – genom att spela</p>
+      <p class="under">Tre spel för att plugga inför historieprovet</p>
       <div class="provruta">📅 Prov onsdag 9 december</div>
     </div>
 
@@ -229,43 +285,115 @@
       <p class="hjalp">Klicka bort det du redan kan. Allt är på från början.</p>
       <div class="chips" id="chips"></div>
 
-      <h2 style="margin-top:22px">2. Hur vill du spela?</h2>
-      <div class="rad">
+      <div class="rad" style="margin-top:14px">
         <label class="vaxel"><input type="checkbox" id="lugnt"> 🧘 Lugnt läge <span style="font-weight:500;color:var(--blck-ljus)">(ingen tid, inga liv)</span></label>
       </div>
-      <div class="rad" style="margin-top:8px">
+      <div class="rad">
         <label class="vaxel"><input type="checkbox" id="baraAnt"> 📓 Bara mina anteckningar <span style="font-weight:500;color:var(--blck-ljus)">(och faktahäftet)</span></label>
       </div>
+    </div>
 
-      <button class="knapp stor" id="starta">▶ Starta spelet</button>
+    <div class="kort" style="margin-top:14px">
+      <h2>2. Välj spel</h2>
+      <div class="spelval">
+        <button class="spelkort" id="valj-blixt">
+          <span class="ikon">⚡</span>
+          <span>
+            <span class="titel">Blixtquiz</span>
+            <span class="txt">20 frågor på tid. 3 liv, combo och förklaring efter varje svar.</span>
+            <span class="hs" id="hs-blixt"></span>
+          </span>
+        </button>
+        <button class="spelkort" id="valj-race">
+          <span class="ikon">🏁</span>
+          <span>
+            <span class="titel">Kungaracet</span>
+            <span class="txt">Kör bilen in i körfältet med rätt svar. Varje rätt gör dig snabbare.</span>
+            <span class="hs" id="hs-race"></span>
+          </span>
+        </button>
+        <button class="spelkort" id="valj-para">
+          <span class="ikon">🔗</span>
+          <span>
+            <span class="titel">Para ihop</span>
+            <span class="txt">Fem frågor, fem svar, fel ordning. Para ihop dem innan tiden tar slut.</span>
+            <span class="hs" id="hs-para"></span>
+          </span>
+        </button>
+      </div>
       <p class="rekord" id="rekordtext"></p>
     </div>
 
-    <p class="fot">3 liv · svara snabbt för mer poäng · rätt i rad ger multiplikator</p>
+    <p class="fot">Alla tre spelen använder samma frågor — välj område och läge här uppe.</p>
   </section>
 
-  <!-- ===================== SPEL ===================== -->
-  <section id="spel" class="gomd">
+  <!-- ===================== BLIXTQUIZ ===================== -->
+  <section id="vy-blixt" class="gomd">
+    <button class="avsluta" data-hem>← Avsluta och välj annat spel</button>
     <div class="hud">
-      <div class="bit"><span><span class="etikett">Liv</span><span class="liv" id="liv">❤️❤️❤️</span></span></div>
-      <div class="bit"><span><span class="etikett">Poäng</span><span id="poang">0</span></span></div>
-      <div class="bit"><span><span class="etikett">Rätt i rad</span><span id="streak">0</span> <span class="multi" id="multi">×1</span></span></div>
+      <div class="bit"><span><span class="etikett">Liv</span><span class="liv" id="b-liv">❤️❤️❤️</span></span></div>
+      <div class="bit"><span><span class="etikett">Poäng</span><span id="b-poang">0</span></span></div>
+      <div class="bit"><span><span class="etikett">Rätt i rad</span><span id="b-streak">0</span> <span class="multi" id="b-multi">×1</span></span></div>
     </div>
-
-    <div class="tidsspar" id="tidsspar"><i id="tidsfyll"></i></div>
-
+    <div class="tidsspar" id="b-tidsspar"><i id="b-tidsfyll"></i></div>
     <div class="kort">
-      <div class="raknare" id="raknare"></div>
-      <div class="kalla gomd" id="kalla">📓 Står i dina anteckningar</div>
-      <p class="fraga" id="fragetext"></p>
-      <div class="svar" id="svar"></div>
-      <div id="facit"></div>
-      <button class="knapp bla stor gomd" id="nasta">Nästa fråga →</button>
+      <div class="raknare" id="b-raknare"></div>
+      <div class="kalla gomd" id="b-kalla">📓 Står i dina anteckningar</div>
+      <p class="fraga" id="b-fragetext"></p>
+      <div class="svar" id="b-svar"></div>
+      <div id="b-facit"></div>
+      <button class="knapp bla stor gomd" id="b-nasta">Nästa fråga →</button>
+    </div>
+    <p class="fot">Tryck <kbd>1</kbd>–<kbd>4</kbd> för att svara, <kbd>Enter</kbd> för nästa</p>
+  </section>
+
+  <!-- ===================== KUNGARACET ===================== -->
+  <section id="vy-race" class="gomd">
+    <button class="avsluta" data-hem>← Avsluta och välj annat spel</button>
+    <div class="hud">
+      <div class="bit"><span><span class="etikett">Liv</span><span class="liv" id="r-liv">❤️❤️❤️</span></span></div>
+      <div class="bit"><span><span class="etikett">Poäng</span><span id="r-poang">0</span></span></div>
+      <div class="bit"><span><span class="etikett">Fart</span><span id="r-fart">0 km/h</span></span></div>
+      <div class="bit"><span><span class="etikett">Sträcka</span><span id="r-meter">0 m</span></span></div>
+    </div>
+    <div class="kort">
+      <div class="raknare" id="r-raknare"></div>
+      <div class="kalla gomd" id="r-kalla">📓 Står i dina anteckningar</div>
+      <p class="fraga" id="r-fragetext"></p>
+      <div id="r-facit" class="gomd"></div>
+      <button class="knapp bla stor gomd" id="r-vidare">Kör vidare →</button>
+    </div>
+    <div class="banruta">
+      <canvas id="r-canvas" width="480" height="640"></canvas>
+      <div class="pilar">
+        <button class="pil" id="r-vanster" aria-label="Kör vänster">◀</button>
+        <button class="pil" id="r-hoger" aria-label="Kör höger">▶</button>
+      </div>
+      <p class="ratt-hjalp">Styr med <kbd>←</kbd> <kbd>→</kbd>, pilknapparna, eller peka på banan</p>
+    </div>
+  </section>
+
+  <!-- ===================== PARA IHOP ===================== -->
+  <section id="vy-para" class="gomd">
+    <button class="avsluta" data-hem>← Avsluta och välj annat spel</button>
+    <div class="hud">
+      <div class="bit"><span><span class="etikett">Tid kvar</span><span id="p-tid">75 s</span></span></div>
+      <div class="bit"><span><span class="etikett">Poäng</span><span id="p-poang">0</span></span></div>
+      <div class="bit"><span><span class="etikett">Rätt i rad</span><span id="p-streak">0</span></span></div>
+    </div>
+    <div class="tidsspar" id="p-tidsspar"><i id="p-tidsfyll"></i></div>
+    <div class="kort">
+      <div class="raknare" id="p-runda"></div>
+      <p class="hjalp">Klicka först på en fråga till vänster, sedan på rätt svar till höger.</p>
+      <div class="parplan">
+        <div class="parkol"><h3>Frågor</h3><div class="parkol" id="p-fragor"></div></div>
+        <div class="parkol"><h3>Svar</h3><div class="parkol" id="p-svar"></div></div>
+      </div>
     </div>
   </section>
 
   <!-- ===================== SLUT ===================== -->
-  <section id="slut" class="gomd">
+  <section id="vy-slut" class="gomd">
     <div class="kort">
       <p class="slutrad" id="slutrubrik"></p>
       <div class="slutpoang" id="slutpoang">0</div>
@@ -275,7 +403,7 @@
       <div class="knapprad">
         <button class="knapp" id="igen">↻ Spela igen</button>
         <button class="knapp bla gomd" id="ovafel">🎯 Öva på felen</button>
-        <button class="knapp sekundar" id="tillbaka">← Till startsidan</button>
+        <button class="knapp sekundar" id="tillbaka">← Välj spel</button>
       </div>
     </div>
   </section>
@@ -283,71 +411,14 @@
 </div>
 
 <script src="fragor.js"></script>
+<script src="karna.js"></script>
+<script src="spel-blixt.js"></script>
+<script src="spel-race.js"></script>
+<script src="spel-para.js"></script>
 <script>
-/* =========================================================
-   SPELLOGIK
-   ========================================================= */
-
-const TID_PER_FRAGA = 20;      // sekunder
-const GRUNDPOANG    = 100;     // poäng för ett rätt svar
-const TIDSBONUS     = 10;      // extra poäng per sekund som är kvar
-const ANTAL_FRAGOR  = 20;      // frågor per omgång
-
-const $ = id => document.getElementById(id);
-
-let valdaKat   = new Set(KATEGORIER.map(k => k.id));
-let omgang     = [];   // frågorna i denna omgång
-let index      = 0;
-let poang      = 0;
-let streak     = 0;
-let liv        = 3;
-let lugnt      = false;
-let missade    = [];
-let timerId    = null;
-let tidKvar    = 0;
-let svarat     = false;
-
-/* ---------- hjälpfunktioner ---------- */
-function blanda(lista){
-  const a = lista.slice();
-  for (let i = a.length - 1; i > 0; i--){
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
-function multiplikator(){
-  if (streak >= 10) return 4;
-  if (streak >= 6)  return 3;
-  if (streak >= 3)  return 2;
-  return 1;
-}
-
-function visa(sektion){
-  ["start","spel","slut"].forEach(s => $(s).classList.toggle("gomd", s !== sektion));
-  window.scrollTo(0, 0);
-}
-
-/* localStorage kan vara avstängt (privat läge, filen öppnad direkt från disken).
-   Då ska spelet fungera ändå — bara utan att komma ihåg rekordet. */
-function hamtaRekord(){
-  try {
-    const v = parseInt(localStorage.getItem("stormakt_rekord") || "0", 10);
-    return isNaN(v) ? 0 : v;
-  } catch (e){ return 0; }
-}
-function sparaRekord(v){
-  try { localStorage.setItem("stormakt_rekord", String(v)); } catch (e){}
-}
-
-/* ---------- startsidan ---------- */
-
-/* alla frågor som matchar valda kategorier + ev. anteckningsfiltret */
-function valjPool(){
-  const bara = $("baraAnt").checked;
-  return FRAGOR.filter(f => valdaKat.has(f.k) && (!bara || f.n));
-}
+/* ===========================================================
+   STARTSIDAN OCH KOPPLINGARNA MELLAN SPELEN
+   =========================================================== */
 
 function byggChips(){
   const c = $("chips");
@@ -368,213 +439,87 @@ function byggChips(){
 }
 
 function uppdateraStart(){
-  const bara = $("baraAnt").checked;
+  const bara = baraAnteckningar();
 
-  // siffran på varje chip ska visa hur många frågor som faktiskt ingår
   [...$("chips").children].forEach(b => {
     const antal = FRAGOR.filter(f => f.k === b.dataset.kat && (!bara || f.n)).length;
     b.querySelector(".antal").textContent = antal;
   });
 
-  const n = valjPool().length;
-  $("starta").disabled = n === 0;
-  $("starta").textContent = n === 0
-    ? "Inga frågor med de här valen"
-    : `▶ Starta spelet (${Math.min(n, ANTAL_FRAGOR)} frågor)`;
+  const n      = valjPool().length;
+  const nRace  = valjPoolRace().length;
 
-  const r = hamtaRekord();
-  $("rekordtext").textContent = r > 0 ? `🏆 Ditt rekord: ${r} poäng` : "Inget rekord än – dags att sätta ett!";
-}
+  $("valj-blixt").disabled = n === 0;
+  $("valj-para").disabled  = n === 0;
+  $("valj-race").disabled  = nRace === 0;
 
-/* ---------- starta en omgång ---------- */
-function startaOmgang(fragor){
-  omgang  = fragor;
-  index   = 0;
-  poang   = 0;
-  streak  = 0;
-  liv     = 3;
-  missade = [];
-  lugnt   = $("lugnt").checked;
-  visa("spel");
-  naastaFraga();
-}
+  $("valj-blixt").querySelector(".txt").textContent =
+    `${Math.min(n, B_ANTAL)} frågor på tid. 3 liv, combo och förklaring efter varje svar.`;
+  $("valj-race").querySelector(".txt").textContent = nRace === 0
+    ? "Inga frågor med tillräckligt korta svar i ditt urval."
+    : `${Math.min(nRace, R_ANTAL)} frågor. Kör in i körfältet med rätt svar – varje rätt gör dig snabbare.`;
+  $("valj-para").querySelector(".txt").textContent =
+    `${Math.min(n, P_PAR_PER_RUNDA * P_RUNDOR)} frågor att para ihop innan tiden tar slut.`;
 
-function naastaFraga(){
-  if (index >= omgang.length || (!lugnt && liv <= 0)) { slutaSpel(); return; }
-
-  svarat = false;
-  const f = omgang[index];
-
-  $("raknare").textContent = `Fråga ${index + 1} av ${omgang.length}`;
-  $("kalla").classList.toggle("gomd", !f.n);
-  $("fragetext").textContent = f.f;
-  $("facit").innerHTML = "";
-  $("nasta").classList.add("gomd");
-
-  // blanda alternativen så rätt svar inte alltid står först
-  const alternativ = blanda(f.s.map((text, i) => ({ text, ratt: i === f.r })));
-  f._blandade = alternativ;
-
-  const box = $("svar");
-  box.innerHTML = "";
-  alternativ.forEach((alt, i) => {
-    const b = document.createElement("button");
-    b.className = "alt";
-    b.innerHTML = `<span class="nr">${i + 1}</span><span>${alt.text}</span>`;
-    b.onclick = () => svara(i);
-    box.appendChild(b);
+  [["blixt","Blixtquiz"],["race","Kungaracet"],["para","Para ihop"]].forEach(([id]) => {
+    const r = hamtaRekord(id);
+    $("hs-" + id).textContent = r > 0 ? "🏆 Rekord: " + r + " poäng" : "";
   });
 
-  uppdateraHud();
-  startaTimer();
+  $("rekordtext").textContent = n === 0
+    ? "Inga frågor med de här valen – slå på fler områden."
+    : `${n} frågor är med i urvalet just nu.`;
 }
 
-/* ---------- timer ---------- */
-function startaTimer(){
-  stoppaTimer();
-  if (lugnt){ $("tidsspar").style.display = "none"; return; }
-  $("tidsspar").style.display = "block";
-  tidKvar = TID_PER_FRAGA;
-  ritaTid();
-  timerId = setInterval(() => {
-    tidKvar -= 0.1;
-    if (tidKvar <= 0){ tidKvar = 0; ritaTid(); svara(-1); return; }
-    ritaTid();
-  }, 100);
-}
-function stoppaTimer(){ if (timerId){ clearInterval(timerId); timerId = null; } }
-function ritaTid(){
-  const andel = tidKvar / TID_PER_FRAGA;
-  const f = $("tidsfyll");
-  f.style.width = (andel * 100) + "%";
-  f.className = andel < 0.25 ? "fara" : (andel < 0.5 ? "varning" : "");
+/* ---------- avbryt pågående spel ---------- */
+function tillStart(){
+  bStoppaTimer();
+  pStoppaTimer();
+  rLage = "slut";
+  if (rLoopId){ cancelAnimationFrame(rLoopId); rLoopId = null; }
+  visa("start");
+  uppdateraStart();
 }
 
-/* ---------- svara ---------- */
-function svara(valtIndex){
-  if (svarat) return;
-  svarat = true;
-  stoppaTimer();
+/* ---------- knappar på startsidan ---------- */
+$("valj-blixt").onclick = () => startaBlixt(blanda(valjPool()).slice(0, B_ANTAL));
+$("valj-race").onclick  = () => startaRace(blanda(valjPoolRace()).slice(0, R_ANTAL));
+$("valj-para").onclick  = () => startaPara(blanda(valjPool()).slice(0, P_PAR_PER_RUNDA * P_RUNDOR));
+$("baraAnt").onchange   = uppdateraStart;
 
-  const f = omgang[index];
-  const knappar = [...$("svar").children];
-  let rattPlats = f._blandade.findIndex(a => a.ratt);
-  const korrekt = valtIndex === rattPlats;
+document.querySelectorAll("[data-hem]").forEach(b => b.onclick = tillStart);
 
-  knappar.forEach((b, i) => {
-    b.disabled = true;
-    if (i === rattPlats) b.classList.add("ratt");
-    else if (i === valtIndex) b.classList.add("fel");
-    else b.classList.add("blek");
-  });
+/* ---------- knappar i spelen ---------- */
+$("b-nasta").onclick  = bNastaFraga;
+$("r-vidare").onclick = rVidare;
+$("r-vanster").onclick = () => rStyr(-1);
+$("r-hoger").onclick   = () => rStyr(1);
 
-  const facit = $("facit");
-  if (korrekt){
-    streak++;
-    const bonus = lugnt ? 0 : Math.round(tidKvar) * TIDSBONUS;
-    const vunnet = (GRUNDPOANG + bonus) * multiplikator();
-    poang += vunnet;
-    facit.className = "facit bra";
-    facit.innerHTML = `<span class="poang">+${vunnet}</span><b>✔ Rätt!</b><p>${f.o}</p>`;
-    flygPoang("+" + vunnet);
-  } else {
-    streak = 0;
-    if (!lugnt) liv--;
-    missade.push({ fraga: f.f, ratt: f.s[f.r], forkl: f.o });
-    const rubrik = valtIndex === -1 ? "⏰ Tiden tog slut!" : "✘ Fel svar";
-    facit.className = "facit dalig";
-    facit.innerHTML = `<b>${rubrik}</b><p><b>Rätt svar:</b> ${f.s[f.r]}<br>${f.o}</p>`;
-  }
+$("r-canvas").addEventListener("pointerdown", e => { e.preventDefault(); rSiktaPaX(e.clientX); });
+$("r-canvas").addEventListener("pointermove", e => { if (e.buttons) rSiktaPaX(e.clientX); });
 
-  uppdateraHud();
-  index++;
-
-  const sista = index >= omgang.length || (!lugnt && liv <= 0);
-  const n = $("nasta");
-  n.textContent = sista ? "Se resultatet →" : "Nästa fråga →";
-  n.classList.remove("gomd");
-  n.focus({ preventScroll: true });
-}
-
-function flygPoang(text){
-  const d = document.createElement("div");
-  d.className = "flygpoang";
-  d.textContent = text;
-  document.body.appendChild(d);
-  setTimeout(() => d.remove(), 900);
-}
-
-function uppdateraHud(){
-  $("poang").textContent  = poang;
-  $("streak").textContent = streak;
-  const m = $("multi");
-  const nyMulti = "×" + multiplikator();
-  if (m.textContent !== nyMulti && multiplikator() > 1){
-    m.classList.remove("hog");
-    void m.offsetWidth;
-    m.classList.add("hog");
-  }
-  m.textContent = nyMulti;
-  $("liv").textContent = lugnt ? "∞" : ("❤️".repeat(Math.max(liv, 0)) + "🖤".repeat(Math.max(3 - liv, 0)));
-}
-
-/* ---------- slut ---------- */
-function slutaSpel(){
-  stoppaTimer();
-  const antalSvarade = index;
-  const ratt = antalSvarade - missade.length;
-
-  $("slutrubrik").textContent = (!lugnt && liv <= 0) ? "💀 Slut på liv!" : "🏁 Omgången är klar!";
-  $("slutpoang").textContent  = poang;
-  $("slutfacit").textContent  = `${ratt} rätt av ${antalSvarade} frågor`;
-
-  const rekord = hamtaRekord();
-  $("rekordruta").innerHTML = "";
-  if (poang > rekord){
-    sparaRekord(poang);
-    $("rekordruta").innerHTML = `<div class="nyttrekord">🏆 Nytt rekord! Gamla var ${rekord} poäng.</div>`;
-  } else if (rekord > 0){
-    $("rekordruta").innerHTML = `<p class="slutrad">Ditt rekord är ${rekord} poäng.</p>`;
-  }
-
-  const lista = $("misslista");
-  if (missade.length === 0){
-    lista.innerHTML = `<p class="listrubrik">🌟 Allt rätt – du kan det här!</p>`;
-    $("ovafel").classList.add("gomd");
-  } else {
-    lista.innerHTML = `<h3 class="listrubrik">Plugga på de här (${missade.length} st):</h3>` +
-      missade.map(m => `
-        <div class="missad">
-          <b>${m.fraga}</b>
-          <div class="ratt-svar">✔ ${m.ratt}</div>
-          <div class="forkl">${m.forkl}</div>
-        </div>`).join("");
-    $("ovafel").classList.remove("gomd");
-  }
-
-  visa("slut");
-}
-
-/* ---------- knappar ---------- */
-$("starta").onclick = () => startaOmgang(blanda(valjPool()).slice(0, ANTAL_FRAGOR));
-$("baraAnt").onchange = uppdateraStart;
-$("nasta").onclick    = naastaFraga;
-$("igen").onclick     = () => $("starta").onclick();
-$("tillbaka").onclick = () => { visa("start"); uppdateraStart(); };
+/* ---------- slutskärmen ---------- */
+$("igen").onclick     = () => { if (senasteStart) senasteStart(); };
+$("tillbaka").onclick = tillStart;
 $("ovafel").onclick   = () => {
-  const texter = new Set(missade.map(m => m.fraga));
-  startaOmgang(blanda(FRAGOR.filter(f => texter.has(f.f))));
+  const texter = new Set(senasteMissade.map(m => m.fraga));
+  startaBlixt(blanda(FRAGOR.filter(f => texter.has(f.f))));
 };
 
-/* ---------- tangentbord: 1-4 svarar, Enter går vidare ---------- */
+/* ---------- tangentbord ---------- */
 document.addEventListener("keydown", e => {
-  if ($("spel").classList.contains("gomd")) return;
-  if (!svarat && e.key >= "1" && e.key <= "4"){
-    const b = $("svar").children[+e.key - 1];
-    if (b) b.click();
-  } else if (svarat && (e.key === "Enter" || e.key === " ")){
-    e.preventDefault();
-    $("nasta").click();
+  if (!$("vy-blixt").classList.contains("gomd")){
+    if (!bSvarat && e.key >= "1" && e.key <= "4"){
+      const b = $("b-svar").children[+e.key - 1];
+      if (b) b.click();
+    } else if (bSvarat && (e.key === "Enter" || e.key === " ")){
+      e.preventDefault();
+      $("b-nasta").click();
+    }
+  } else if (!$("vy-race").classList.contains("gomd")){
+    if (e.key === "ArrowLeft"  || e.key === "a" || e.key === "A"){ e.preventDefault(); rStyr(-1); }
+    if (e.key === "ArrowRight" || e.key === "d" || e.key === "D"){ e.preventDefault(); rStyr(1); }
+    if ((e.key === "Enter" || e.key === " ") && rLage === "facit"){ e.preventDefault(); rVidare(); }
   }
 });
 
