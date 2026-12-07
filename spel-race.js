@@ -1,78 +1,219 @@
 /* ===========================================================
-   SPEL 2 — KUNGARACET (3D)
-   Rak motorväg i perspektiv. Allt ritas ur kamerans synvinkel:
-   ju längre bort något är, desto mindre och närmare horisonten.
-   Frågan står ovanför banan, svaren på skyltar i tre körfält,
-   och runt omkring kör annan trafik som du får köra om.
+   SPEL 2 — KUNGARACET (äkta 3D)
+
+   En liten 3D-motor: allt i världen är lådor med riktiga hörn i
+   meter, som projiceras genom en kamera och ritas bakifrån och
+   fram. Därför ser man sidorna på bilarna när man kör om dem.
+
+   Världen mäts i METER. z = framåt, x = i sidled, y = uppåt.
    =========================================================== */
 
-const R_BRED = 640;          // canvasens inre storlek (skalas med css)
-const R_HOJD = 420;
+/* ---------- vägen och världen ---------- */
+const R_FALT     = 3;
+const R_FALT_B   = 3.6;                        // körfältsbredd
+const R_VAG_H    = R_FALT * R_FALT_B / 2;      // halv vägbredd, 5.4 m
+const R_SYN      = 420;                        // så långt man ser
+const R_ANTAL    = 15;                         // frågor per omgång
+const R_PORT_AVST = 200;                       // skylten sätts 200 m fram
 
-const R_SEG_L    = 90;       // längd på en vägbit i världsenheter
-const R_RITA     = 180;      // hur många vägbitar som ritas framåt
-const R_SYN      = R_SEG_L * R_RITA;   // så långt man ser
-const R_VAGHALVA = 720;      // vägens halva bredd i världsenheter
-const R_KAM_H    = 820;      // kamerans höjd över vägbanan
-const R_FOV      = 80;       // synfält i grader — smalare = läsbarare skyltar
-const R_KAM_DJUP = 1 / Math.tan((R_FOV / 2) * Math.PI / 180);
+const R_START_FART = 28;     // m/s = 101 km/h
+const R_FART_UPP   = 2.6;
+const R_MAX_FART   = 44;     // 158 km/h
 
-/* Horisonten hamnar alltid mitt i bilden: en punkt oändligt långt
-   bort projiceras dit, oavsett hur högt kameran sitter. */
-const R_HORISONT = R_HOJD / 2;
+const R_TRAFIK_MAX = 5;
+const R_TRAFIK_FRI = 32;     // meter fritt runt skylten
+const R_OMKORNING  = 25;
+const R_OSARBAR    = 2;      // sekunder utan risk efter en krock
+const R_TRAFIK_LUCKA = 35;   // meter mellan två trafikbilar, så aldrig fler än ett körfält är upptaget
 
-/* Bilens plats framför kameran. Eftersom vägen är rak och plan är
-   bilens läge på skärmen konstant — därför kan den aldrig hoppa. */
-const R_BIL_Z    = R_KAM_H * R_KAM_DJUP * 1.15;
+/* ---------- kameran ---------- */
+const R_KAM_BAK  = 11;       // kameran ligger så här långt bakom bilen
+const R_KAM_H    = 3.1;      // och så här högt över vägen
+const R_KAM_FOLJ = 0.65;     // hur mycket kameran följer med i sidled
+const R_FOV      = 62;       // vågrätt synfält i grader
 
-const R_FALT  = 3;
-const R_ANTAL = 15;          // frågor per omgång
-const R_PORT_AVST = 12000;   // hur långt bort en ny skyltport sätts
+let rB = 960, rH = 540;      // canvasens pixelstorlek (ändras i helskärm)
+let rF = 1, rHorY = 1;       // brännvidd och horisontens y
+let rKamX = 0, rKamY = R_KAM_H, rKamZ = 0;
 
-const R_START_FART = 1400;   // världsenheter per sekund
-const R_FART_UPP   = 140;    // snabbare för varje rätt
-const R_MAX_FART   = 2800;
-
-const R_TRAFIK_MAX  = 5;     // bilar på vägen samtidigt
-const R_TRAFIK_FRI  = 1900;  // fritt utrymme runt porten — ingen bil får stå där
-const R_OMKORNING   = 25;    // bonuspoäng för en omkörning
-
+/* ---------- speltillstånd ---------- */
 let rCanvas = null, rCtx = null;
 let rOmgang = [], rIndex = 0, rPoang = 0, rStreak = 0, rLiv = 3;
 let rMissade = [], rLugnt = false;
 let rLage = "kor";           // "kor" | "facit" | "slut"
 let rFart = R_START_FART, rMeter = 0;
-let rPos = 0;                // bilens plats längs vägen
-let rBilFalt = 1, rBilX = 0; // målfält och faktisk x i vägenheter (-1..1)
-let rLutning = 0;            // bilens lutning när den byter fil
+let rPos = 0;                // bilens plats längs vägen, i meter
+let rBilFalt = 1, rBilX = 0; // målfält och faktisk x i meter
+let rLutning = 0;
 let rPort = null;            // { z, alternativ:[{text,ratt}] }
-let rNatur = [], rTrafik = [], rNastaBil = 0;
-let rKrockBlink = 0;
+let rTrafik = [], rNatur = [], rNastaBil = 0;
+let rOsarbar = 0, rSkakning = 0, rKrockar = 0;
 let rSistTid = 0, rLoopId = null;
 
-/* körfältens mitt i vägenheter: -2/3, 0, 2/3 */
-function rFaltMitt(i){ return (i + 0.5) / R_FALT * 2 - 1; }
+function rFaltX(i){ return (i - (R_FALT - 1) / 2) * R_FALT_B; }
 function rLerp(a, b, t){ return a + (b - a) * t; }
 function rKlamp(v, lo, hi){ return v < lo ? lo : v > hi ? hi : v; }
 
-/* ---------- perspektivet ----------
-   z är avståndet framför kameran. Allt annat följer av det. */
-function rSkala(z){ return R_KAM_DJUP / Math.max(z, 1); }
-function rYVid(z){ return R_HORISONT + rSkala(z) * R_KAM_H * R_HOJD / 2; }
-function rVagHalvaVid(z){ return rSkala(z) * R_VAGHALVA * R_BRED / 2; }
-function rXVid(z, offset){ return R_BRED / 2 + offset * rVagHalvaVid(z); }
+/* ===========================================================
+   3D-MOTORN
+   =========================================================== */
 
-/* bilens mått på skärmen — konstanta, räknas ut en gång */
-const R_BIL_Y     = rYVid(R_BIL_Z);
-const R_BIL_HALVA = rVagHalvaVid(R_BIL_Z);
-const R_BIL_B     = R_BIL_HALVA * 0.4;
+function rSattStorlek(b, h){
+  rB = Math.max(320, Math.round(b));
+  rH = Math.max(200, Math.round(h));
+  rF = (rB / 2) / Math.tan(R_FOV / 2 * Math.PI / 180);
+  rHorY = rH * 0.42;         // horisonten en bit ovanför mitten
+}
 
-/* ---------- start ---------- */
+/* mät upp canvasen efter hur stor den faktiskt är på skärmen */
+function rMatCanvas(){
+  if (!rCanvas) return;
+  const dpr = Math.min(typeof devicePixelRatio === "number" ? devicePixelRatio : 1, 2);
+  const cb = rCanvas.clientWidth  || 0;
+  const ch = rCanvas.clientHeight || 0;
+  const b = cb > 0 ? Math.round(cb * dpr) : 960;
+  const h = ch > 0 ? Math.round(ch * dpr) : 540;
+  if (rCanvas.width !== b || rCanvas.height !== h){
+    rCanvas.width = b;
+    rCanvas.height = h;
+  }
+  rSattStorlek(b, h);
+}
+
+/* en punkt i världen -> en punkt på skärmen */
+function rProj(x, y, z){
+  const dz = z - rKamZ;
+  if (dz <= 0.3) return null;
+  const s = rF / dz;
+  return { x: rB / 2 + (x - rKamX) * s, y: rHorY - (y - rKamY) * s };
+}
+
+/* färg gånger ljusstyrka, med minne så det inte räknas om varje bildruta */
+const rFargMinne = new Map();
+function rSkugga(hex, k){
+  const nyckel = hex + k;
+  let v = rFargMinne.get(nyckel);
+  if (v) return v;
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.min(255, Math.round(((n >> 16) & 255) * k));
+  const g = Math.min(255, Math.round(((n >> 8) & 255) * k));
+  const b = Math.min(255, Math.round((n & 255) * k));
+  v = "rgb(" + r + "," + g + "," + b + ")";
+  rFargMinne.set(nyckel, v);
+  return v;
+}
+
+/* En yta: klipps mot närplanet så att saker man kör förbi inte
+   slår knut på sig själva när de passerar kameran. */
+function rYta(punkter, farg, ljus){
+  const c = rCtx;
+  const nara = rKamZ + 0.6;
+  const kvar = [];
+  for (let i = 0; i < punkter.length; i++){
+    const a = punkter[i], b = punkter[(i + 1) % punkter.length];
+    const da = a[2] - nara, db = b[2] - nara;
+    if (da >= 0) kvar.push(a);
+    if ((da >= 0) !== (db >= 0)){
+      const t = da / (da - db);
+      kvar.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]);
+    }
+  }
+  if (kvar.length < 3) return;
+
+  c.beginPath();
+  for (let i = 0; i < kvar.length; i++){
+    const p = rProj(kvar[i][0], kvar[i][1], kvar[i][2]);
+    if (!p) return;
+    if (i === 0) c.moveTo(p.x, p.y); else c.lineTo(p.x, p.y);
+  }
+  c.closePath();
+  c.fillStyle = ljus === 1 ? farg : rSkugga(farg, ljus);
+  c.fill();
+}
+
+/* En låda. Bara de sidor kameran faktiskt kan se ritas, och
+   eftersom en låda är konvex kan de aldrig skymma varandra. */
+function rRitaLada(l){
+  const x0 = l.x - l.bx, x1 = l.x + l.bx;
+  const y0 = l.y - l.by, y1 = l.y + l.by;
+  const z0 = l.z - l.bz, z1 = l.z + l.bz;
+  if (z1 < rKamZ + 0.6) return;
+
+  if (rKamY > y1) rYta([[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]], l.f, 1.14);
+  if (rKamX > x1) rYta([[x1,y0,z0],[x1,y0,z1],[x1,y1,z1],[x1,y1,z0]], l.f, 0.82);
+  if (rKamX < x0) rYta([[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]], l.f, 0.7);
+  if (rKamZ < z0) rYta([[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]], l.f, 0.95);
+  if (rKamZ > z1) rYta([[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]], l.f, 0.88);
+}
+
+let rLador = [];
+function rLada(x, y, z, bx, by, bz, f, extra){
+  const l = { x, y, z, bx, by, bz, f };
+  if (extra) Object.assign(l, extra);
+  rLador.push(l);
+}
+
+/* ===========================================================
+   MODELLER
+   =========================================================== */
+
+/* en bil byggd av lådor: kaross, kupé med rutor, fyra hjul och lyktor */
+const R_RUTA = "#bcd9e8";
+function rModellBil(cx, cz, farg, mork){
+  rLada(cx, 0.78, cz,        0.9,  0.38, 2.2,  farg);         // kaross
+  rLada(cx, 0.42, cz,        0.92, 0.1,  2.1,  mork);         // kjol i skuggan
+  rLada(cx, 1.3,  cz + 0.15, 0.8,  0.32, 1.2,  farg);         // kupé
+  rLada(cx, 1.63, cz + 0.15, 0.74, 0.03, 1.1,  mork);         // tak
+
+  // rutor: tunna plattor utanpå kupén
+  rLada(cx, 1.33, cz - 1.07, 0.62, 0.22, 0.03, R_RUTA);       // bakruta
+  rLada(cx - 0.82, 1.33, cz + 0.2, 0.03, 0.2, 0.75, R_RUTA);  // sidorutor
+  rLada(cx + 0.82, 1.33, cz + 0.2, 0.03, 0.2, 0.75, R_RUTA);
+
+  const hjul = "#262626";
+  rLada(cx - 0.88, 0.33, cz - 1.45, 0.12, 0.33, 0.36, hjul);
+  rLada(cx + 0.88, 0.33, cz - 1.45, 0.12, 0.33, 0.36, hjul);
+  rLada(cx - 0.88, 0.33, cz + 1.45, 0.12, 0.33, 0.36, hjul);
+  rLada(cx + 0.88, 0.33, cz + 1.45, 0.12, 0.33, 0.36, hjul);
+
+  rLada(cx - 0.62, 0.85, cz - 2.22, 0.24, 0.13, 0.03, "#e8663a");   // baklyktor
+  rLada(cx + 0.62, 0.85, cz - 2.22, 0.24, 0.13, 0.03, "#e8663a");
+  rLada(cx, 0.52, cz - 2.22, 0.3, 0.09, 0.03, "#efeadd");           // registreringsskylt
+}
+
+/* ett träd: stam och två klossar krona */
+function rModellTrad(tx, tz, s){
+  rLada(tx, 0.9 * s, tz, 0.17 * s, 0.9 * s, 0.17 * s, "#7d5a39");
+  rLada(tx, 2.6 * s, tz, 1.3 * s,  1.0 * s, 1.3 * s,  "#5f9b4e");
+  rLada(tx, 3.7 * s, tz, 0.85 * s, 0.6 * s, 0.85 * s, "#74b35e");
+}
+
+/* skyltportalen: en balk tvärs över vägen med tavlorna hängande
+   under, och stolpar bara i vägrenen — som en riktig vägportal */
+function rModellPort(){
+  const z = rPort.z;
+  const balkY = 6.8, tavlaB = 1.6, tavlaH = 1.3, tavlaY = 5.3;
+  const stolpX = R_VAG_H + 0.7;
+
+  rLada(-stolpX, balkY / 2, z, 0.16, balkY / 2, 0.16, "#8f8678");
+  rLada( stolpX, balkY / 2, z, 0.16, balkY / 2, 0.16, "#8f8678");
+  rLada(0, balkY, z, stolpX + 0.16, 0.18, 0.14, "#9a9183");
+
+  rPort.alternativ.forEach((alt, i) => {
+    const cx = rFaltX(i);
+    rLada(cx, tavlaY, z, tavlaB, tavlaH, 0.07, "#f6ead1",
+      { text: alt.text, tx: cx, ty: tavlaY, tz: z - 0.08, tb: tavlaB, th: tavlaH });
+  });
+}
+
+/* ===========================================================
+   SPELET
+   =========================================================== */
+
 function startaRace(fragor){
   rCanvas = $("r-canvas");
   rCtx = rCanvas.getContext ? rCanvas.getContext("2d") : null;
-  rCanvas.width = R_BRED;
-  rCanvas.height = R_HOJD;
+  rMatCanvas();
 
   rOmgang  = fragor;
   rIndex   = 0;
@@ -85,14 +226,16 @@ function startaRace(fragor){
   rMeter   = 0;
   rPos     = 0;
   rBilFalt = 1;
-  rBilX    = rFaltMitt(1);
+  rBilX    = rFaltX(1);
   rLutning = 0;
-  rKrockBlink = 0;
+  rOsarbar = 0;
+  rSkakning = 0;
+  rKrockar = 0;
   rLage    = "kor";
 
   rNaturStart();
   rTrafik = [];
-  rNastaBil = 1.2;
+  rNastaBil = 0.8;
 
   visa("race");
   rLaddaFraga();
@@ -106,7 +249,6 @@ function rLaddaFraga(){
   if (rIndex >= rOmgang.length || (!rLugnt && rLiv <= 0)) { rSlut(); return; }
   const f = rOmgang[rIndex];
 
-  // tre alternativ som får plats på en skylt: det rätta + två andra
   const ratt = f.s[f.r];
   const ovriga = blanda(f.s.filter((x, i) => i !== f.r && x.length <= MAX_SKYLT)).slice(0, R_FALT - 1);
   const alternativ = blanda([{ text: ratt, ratt: true }].concat(
@@ -126,36 +268,43 @@ function rLaddaFraga(){
   rHud();
 }
 
-/* ---------- loopen ---------- */
 function rLoop(ts){
   const dt = rSistTid ? Math.min((ts - rSistTid) / 1000, 0.05) : 0;
   rSistTid = ts;
 
   if (rLage === "kor" && dt > 0){
     rPos += rFart * dt;
-    rMeter += rFart * dt / 70;
-    if (rKrockBlink > 0) rKrockBlink -= dt;
+    rMeter += rFart * dt;
+    if (rOsarbar > 0) rOsarbar -= dt;
+    if (rSkakning > 0) rSkakning = Math.max(0, rSkakning - dt * 2.2);
 
-    // bilen glider mot sitt körfält och lutar mjukt åt det hållet
-    const mal = rFaltMitt(rBilFalt);
-    rBilX += (mal - rBilX) * Math.min(dt * 7, 1);
-    rLutning = rLerp(rLutning, rKlamp((mal - rBilX) * 1.6, -0.11, 0.11), Math.min(dt * 8, 1));
+    const mal = rFaltX(rBilFalt);
+    rBilX += (mal - rBilX) * Math.min(dt * 6, 1);
+    rLutning = rLerp(rLutning, rKlamp((mal - rBilX) * 0.09, -0.1, 0.1), Math.min(dt * 8, 1));
 
     rNaturSteg();
     rTrafikSteg(dt);
 
-    if (rPort && rPort.z - rPos <= R_BIL_Z) rPassera();
+    if (rLage === "kor" && rPort && rPort.z - rPos <= 0) rPassera();
     rHud();
   }
+
+  // kameran ligger bakom bilen och följer med en bit i sidled
+  rKamZ = rPos - R_KAM_BAK;
+  rKamY = R_KAM_H + (rSkakning > 0 ? Math.sin(rSkakning * 48) * rSkakning * 0.35 : 0);
+  rKamX = rLerp(rKamX, rBilX * R_KAM_FOLJ, dt ? Math.min(dt * 5, 1) : 1);
 
   rRita();
   if (rLage !== "slut") rLoopId = requestAnimationFrame(rLoop);
 }
 
-/* ---------- när bilen når skyltarna ---------- */
 function rPassera(){
   const f = rOmgang[rIndex];
-  const falt = rKlamp(Math.round((rBilX + 1) / 2 * R_FALT - 0.5), 0, R_FALT - 1);
+  let falt = 0, bast = 1e9;
+  for (let i = 0; i < R_FALT; i++){
+    const d = Math.abs(rFaltX(i) - rBilX);
+    if (d < bast){ bast = d; falt = i; }
+  }
   const valt = rPort.alternativ[falt];
   const korrekt = valt && valt.ratt;
 
@@ -165,7 +314,7 @@ function rPassera(){
   if (korrekt){
     rStreak++;
     const multi  = rStreak >= 10 ? 4 : rStreak >= 6 ? 3 : rStreak >= 3 ? 2 : 1;
-    const vunnet = (100 + Math.round(rFart / 140)) * multi;
+    const vunnet = (100 + Math.round(rFart)) * multi;
     rPoang += vunnet;
     rFart = Math.min(rFart + R_FART_UPP, R_MAX_FART);
     facit.className = "facit bra";
@@ -196,7 +345,7 @@ function rVidare(){
 
 function rHud(){
   $("r-poang").textContent = rPoang;
-  $("r-fart").textContent  = Math.round(rFart / 16) + " km/h";
+  $("r-fart").textContent  = Math.round(rFart * 3.6) + " km/h";
   $("r-meter").textContent = Math.round(rMeter) + " m";
   $("r-liv").textContent   = rLugnt
     ? "∞"
@@ -212,55 +361,72 @@ function rSiktaPaX(klientX){
   if (rLage !== "kor" || !rCanvas) return;
   const ruta = rCanvas.getBoundingClientRect();
   if (!ruta.width) return;
-  const x = (klientX - ruta.left) / ruta.width * R_BRED;
-  const u = rKlamp((x - R_BRED / 2) / R_BIL_HALVA, -1, 1);
-  rBilFalt = rKlamp(Math.floor((u + 1) / 2 * R_FALT), 0, R_FALT - 1);
+  const x = (klientX - ruta.left) / ruta.width * rB;
+  let bast = 1, bastD = 1e9;
+  for (let i = 0; i < R_FALT; i++){
+    const p = rProj(rFaltX(i), 0, rPos);
+    if (!p) continue;
+    const d = Math.abs(p.x - x);
+    if (d < bastD){ bastD = d; bast = i; }
+  }
+  rBilFalt = bast;
 }
 
-/* ---------- träd och buskar längs vägen ---------- */
-function rNyNatur(z){
-  const buske = Math.random() < 0.35;
+/* ---------- helskärm ---------- */
+function rHelskarm(){
+  const vy = $("vy-race");
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (vy.requestFullscreen) vy.requestFullscreen().catch(() => {});
+}
+
+/* ---------- träd längs vägen ---------- */
+function rNyttTrad(z){
   return {
     z: z,
-    typ: buske ? "buske" : "trad",
-    offset: (Math.random() < 0.5 ? -1 : 1) * (1.7 + Math.random() * 2.8),
-    s: buske ? 0.17 + Math.random() * 0.1 : 0.3 + Math.random() * 0.22,
+    x: (Math.random() < 0.5 ? -1 : 1) * (9 + Math.random() * 17),
+    s: 0.8 + Math.random() * 0.7,
   };
 }
 function rNaturStart(){
   rNatur = [];
-  for (let i = 0; i < 80; i++) rNatur.push(rNyNatur(rPos + Math.random() * R_SYN));
+  for (let i = 0; i < 26; i++) rNatur.push(rNyttTrad(rPos + Math.random() * R_SYN));
 }
 function rNaturSteg(){
   for (let i = 0; i < rNatur.length; i++){
-    if (rNatur[i].z - rPos < 60) rNatur[i] = rNyNatur(rPos + R_SYN - Math.random() * 400);
+    if (rNatur[i].z < rKamZ + 2) rNatur[i] = rNyttTrad(rPos + R_SYN - Math.random() * 40);
   }
 }
 
 /* ---------- trafiken ----------
-   En trafikbil får aldrig stå nära porten när spelaren kommer dit.
-   Då slipper vi både orättvisa blockeringar och att bilarnas
-   beteende skulle avslöja vilket körfält som är rätt. */
+   Ingen trafikbil får vara nära skylten när spelaren kommer dit.
+   Då blir ingen blockerad, och bilarnas körning avslöjar inget
+   om vilket körfält som är rätt. */
 function rIVagen(z, fart){
   if (!rPort) return false;
-  const tid = (rPort.z - R_BIL_Z - rPos) / rFart;
+  const tid = (rPort.z - rPos) / rFart;
   if (tid <= 0) return false;
   return Math.abs(z + fart * tid - rPort.z) < R_TRAFIK_FRI;
 }
 
 const R_TRAFIKFARGER = [
-  ["#4a7fb5", "#36608c"], ["#d8b43f", "#a8862a"], ["#5e9e5a", "#447a42"],
-  ["#e4e0d6", "#b8b2a4"], ["#7b6aa8", "#5b4d80"], ["#cf7140", "#a2532b"],
+  ["#4a7fb5", "#2f527a"], ["#d8b43f", "#9c7f2b"], ["#5e9e5a", "#3f6e3c"],
+  ["#dcd7cb", "#a9a496"], ["#7b6aa8", "#54487a"], ["#cf7140", "#95502c"],
 ];
+
+/* två bilar bredvid varandra skulle kunna stänga av två körfält på en
+   gång — håll alltid luft mellan dem så det finns en väg förbi */
+function rTrangt(z){
+  return rTrafik.some(b => Math.abs(b.z - z) < R_TRAFIK_LUCKA);
+}
 
 function rNyTrafikbil(){
   const falt = Math.floor(Math.random() * R_FALT);
-  const fart = 300 + Math.random() * 320;
-  let z = rPos + 9000 + Math.random() * 5000;
-  for (let n = 0; n < 4 && rIVagen(z, fart); n++) z += R_TRAFIK_FRI;
-  if (rIVagen(z, fart)) return null;          // hittade ingen lucka, vänta
+  const fart = 9 + Math.random() * 9;          // 32–65 km/h, en lastbil i backen
+  let z = rPos + 190 + Math.random() * 200;
+  for (let n = 0; n < 5 && (rIVagen(z, fart) || rTrangt(z)); n++) z += 45;
+  if (rIVagen(z, fart) || rTrangt(z)) return null;
   const f = R_TRAFIKFARGER[Math.floor(Math.random() * R_TRAFIKFARGER.length)];
-  return { z, falt, fart, x: rFaltMitt(falt), farg: f[0], mork: f[1], passerad: false };
+  return { z, falt, fart, x: rFaltX(falt), farg: f[0], mork: f[1], passerad: false };
 }
 
 function rTrafikSteg(dt){
@@ -268,387 +434,205 @@ function rTrafikSteg(dt){
     const b = rTrafik[i];
     b.z += b.fart * dt;
 
-    // omkörd? bonus om man kör förbi, smäll om man kör in i den
-    const rel = b.z - rPos;
-    if (!b.passerad && rel <= R_BIL_Z){
-      b.passerad = true;
-      if (Math.abs(b.x - rBilX) < 0.3){
-        rKrock();
-      } else {
-        rPoang += R_OMKORNING;
-        flygPoang("+" + R_OMKORNING, true);
-      }
+    // krock: samma körfält och överlappande i längdled
+    if (rOsarbar <= 0 && Math.abs(b.x - rBilX) < 1.8 && Math.abs(b.z - rPos) < 4.4){
+      rTrafik.splice(i, 1);
+      rKrock();
+      if (rLage === "slut") return;
+      continue;
     }
-    if (rel < -600) rTrafik.splice(i, 1);
+
+    if (!b.passerad && b.z < rPos){
+      b.passerad = true;
+      rPoang += R_OMKORNING;
+      flygPoang("+" + R_OMKORNING, true);
+    }
+    if (b.z < rKamZ - 14) rTrafik.splice(i, 1);
   }
 
   rNastaBil -= dt;
   if (rNastaBil <= 0 && rTrafik.length < R_TRAFIK_MAX){
-    rNastaBil = 1 + Math.random() * 1.6;
+    rNastaBil = 0.7 + Math.random() * 1.3;
     const ny = rNyTrafikbil();
     if (ny) rTrafik.push(ny);
   }
 }
 
-/* när frågan byts flyttar vi undan bilar som skulle hamna vid porten */
 function rTrafikFlyttaUndan(){
   rTrafik.forEach(b => {
-    for (let n = 0; n < 6 && rIVagen(b.z, b.fart); n++) b.z += R_TRAFIK_FRI;
+    for (let n = 0; n < 6 && rIVagen(b.z, b.fart); n++) b.z += R_TRAFIK_FRI * 1.5;
   });
 }
 
 function rKrock(){
-  rFart = Math.max(R_START_FART, rFart * 0.5);
-  rKrockBlink = 0.45;
-  flygPoang("💥 Smäll!", false);
+  rKrockar++;
+  rFart = R_START_FART;
+  rStreak = 0;
+  rSkakning = 1;
+  rOsarbar = R_OSARBAR;
+  if (!rLugnt) rLiv--;
+  flygPoang("💥 KROCK!", false);
+  rHud();
+  if (!rLugnt && rLiv <= 0) rSlut();
 }
 
-/* ---------- ritning ---------- */
+/* ===========================================================
+   RITNING
+   =========================================================== */
+
 function rRita(){
   const c = rCtx;
-  if (!c) return;   // jsdom har ingen canvas – spelet funkar ändå, det syns bara inte
+  if (!c) return;   // jsdom utan canvas – spelet funkar, det syns bara inte
 
+  rMatCanvas();
   rRitaHimmel();
   rRitaVag();
 
-  // allt som står på eller vid vägen ritas bakifrån och fram
-  const saker = [];
-  rNatur.forEach(n => saker.push({ z: n.z - rPos, rita: () => rRitaNatur(n) }));
-  rTrafik.forEach(b => saker.push({ z: b.z - rPos, rita: () => rRitaTrafik(b) }));
-  if (rPort) saker.push({ z: rPort.z - rPos, rita: () => rRitaPort() });
-  saker.push({ z: 7000, rita: () => rRitaDis() });   // disen ligger på sitt eget djup
-  saker.sort((a, b) => b.z - a.z);
-  saker.forEach(s => { if (s.z > 40) s.rita(); });
+  // allt som står i världen samlas som lådor och ritas bakifrån och fram
+  rLador = [];
+  rNatur.forEach(t => { if (t.z - rKamZ < 260) rModellTrad(t.x, t.z, t.s); });
+  rRacke();
+  rTrafik.forEach(b => rModellBil(b.x, b.z, b.farg, b.mork));
+  if (rPort) rModellPort();
+  if (!(rOsarbar > 0 && Math.floor(rOsarbar * 12) % 2 === 0)){
+    rModellBil(rBilX, rPos, "#c4482f", "#8f3220");
+  }
 
-  rRitaBil();
+  rLador.sort((a, b) => (b.z - rKamZ) - (a.z - rKamZ));
+  for (let i = 0; i < rLador.length; i++){
+    rRitaLada(rLador[i]);
+    if (rLador[i].text) rRitaSkyltText(rLador[i]);
+  }
+
+  if (rSkakning > 0.02) rRitaKrockblink();
 }
 
-/* ---------- himmel, moln och berg ---------- */
 function rRitaHimmel(){
   const c = rCtx;
-  const h = c.createLinearGradient(0, 0, 0, R_HORISONT + 20);
-  h.addColorStop(0, "#9fd4f0");
+  const h = c.createLinearGradient(0, 0, 0, rHorY + 20);
+  h.addColorStop(0, "#8ecbee");
   h.addColorStop(1, "#dcf0fb");
   c.fillStyle = h;
-  c.fillRect(0, 0, R_BRED, R_HORISONT + 20);
+  c.fillRect(0, 0, rB, rHorY + 20);
 
-  // sol: matt skiva, ingen glöd
+  const sk = rB / 960;
   c.fillStyle = "#ffe9a8";
-  c.beginPath(); c.arc(R_BRED - 95, 52, 26, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(rB - 150 * sk, 60 * sk, 30 * sk, 0, Math.PI * 2); c.fill();
 
-  // berg i fjärran — rullar långsamt förbi
-  const bx = -(rPos * 0.004) % 190;
+  // berg i fjärran
+  const bredd = 150 * sk;
+  const bx = -((rPos * 0.6) % bredd);
   c.fillStyle = "#a9c6b4";
   c.beginPath();
-  c.moveTo(-120, R_HORISONT + 2);
-  for (let i = -1; i <= 8; i++){
-    const px = bx + i * 95;
-    c.lineTo(px, R_HORISONT + 2 - (28 + ((i + 9) * 37 % 5) * 9));
-    c.lineTo(px + 48, R_HORISONT + 2);
+  c.moveTo(-bredd, rHorY + 2);
+  for (let i = -1; i <= Math.ceil(rB / bredd) + 1; i++){
+    const px = bx + i * bredd;
+    c.lineTo(px, rHorY + 2 - (40 + ((i + 11) * 37 % 5) * 14) * sk);
+    c.lineTo(px + bredd * 0.55, rHorY + 2);
   }
-  c.lineTo(R_BRED + 120, R_HORISONT + 2);
+  c.lineTo(rB + bredd, rHorY + 2);
   c.closePath(); c.fill();
 
   // moln
   c.fillStyle = "#ffffff";
-  const moln = [[80, 44, 20], [250, 30, 15], [430, 55, 24], [560, 34, 17]];
-  moln.forEach(([mx, my, ms]) => {
-    const varv = R_BRED + 160;
-    const px = ((mx - rPos * 0.012) % varv + varv) % varv - 80;
+  [[120, 58, 26], [380, 38, 19], [650, 70, 31], [850, 44, 22]].forEach(([mx, my, ms]) => {
+    const varv = rB + 240 * sk;
+    const px = ((mx * sk - rPos * 0.18) % varv + varv) % varv - 120 * sk;
+    const s = ms * sk, y = my * sk;
     c.beginPath();
-    c.arc(px, my, ms, 0, Math.PI * 2);
-    c.arc(px + ms * 0.9, my + ms * 0.2, ms * 0.75, 0, Math.PI * 2);
-    c.arc(px - ms * 0.9, my + ms * 0.25, ms * 0.65, 0, Math.PI * 2);
+    c.arc(px, y, s, 0, Math.PI * 2);
+    c.arc(px + s * 0.9, y + s * 0.2, s * 0.75, 0, Math.PI * 2);
+    c.arc(px - s * 0.9, y + s * 0.25, s * 0.65, 0, Math.PI * 2);
     c.fill();
   });
 
-  // marken under horisonten, så himlen aldrig lyser igenom
-  c.fillStyle = "#83b56b";
-  c.fillRect(0, R_HORISONT, R_BRED, R_HOJD - R_HORISONT);
+  // marken
+  c.fillStyle = "#86b86e";
+  c.fillRect(0, rHorY, rB, rH - rHorY);
 }
 
-/* ---------- vägen ----------
-   Ritas i skivor, längst bort först. Varje skiva är en trapets
-   som blir bredare ju närmare kameran den ligger. */
+/* vägbanan: platta ytor på marken, ritade bortifrån och in */
 function rRitaVag(){
-  const c = rCtx;
-  const rest = rPos % R_SEG_L;
+  const nara = rKamZ + 1.5, fjarran = rKamZ + R_SYN;
 
-  for (let n = R_RITA; n >= 1; n--){
-    const zN = n * R_SEG_L - rest;          // skivans närmaste kant
-    const zF = zN + R_SEG_L;                // och bortre kant
-    if (zN < 110) continue;
+  // vägren och asfalt
+  rYta([[-R_VAG_H - 2.2, 0, fjarran], [R_VAG_H + 2.2, 0, fjarran],
+        [R_VAG_H + 2.2, 0, nara],    [-R_VAG_H - 2.2, 0, nara]], "#b9b2a0", 1);
+  rYta([[-R_VAG_H, 0.01, fjarran], [R_VAG_H, 0.01, fjarran],
+        [R_VAG_H, 0.01, nara],     [-R_VAG_H, 0.01, nara]], "#8e8e89", 1);
 
-    const i = Math.round((rPos + zN) / R_SEG_L);
-    const ljus = Math.floor(i / 3) % 2 === 0;
+  // heldragna kantlinjer
+  [-1, 1].forEach(s => {
+    const x = s * (R_VAG_H - 0.25);
+    rYta([[x - 0.1, 0.02, fjarran], [x + 0.1, 0.02, fjarran],
+          [x + 0.1, 0.02, nara],    [x - 0.1, 0.02, nara]], "#efeadd", 1);
+  });
 
-    const yN = rYVid(zN), yF = rYVid(zF);
-    const wN = rVagHalvaVid(zN), wF = rVagHalvaVid(zF);
-    const mitt = R_BRED / 2;
-
-    // gräs
-    c.fillStyle = ljus ? "#8cbd74" : "#83b56b";
-    c.fillRect(0, yF, R_BRED, yN - yF + 1);
-
-    // kantremsor
-    const kN = wN / 6, kF = wF / 6;
-    c.fillStyle = ljus ? "#efeadd" : "#c7c0b0";
-    rPolygon(mitt - wN - kN, yN, mitt - wN, yN, mitt - wF, yF, mitt - wF - kF, yF);
-    rPolygon(mitt + wN + kN, yN, mitt + wN, yN, mitt + wF, yF, mitt + wF + kF, yF);
-
-    // vägbana
-    c.fillStyle = ljus ? "#9b9b95" : "#94948e";
-    rPolygon(mitt - wN, yN, mitt + wN, yN, mitt + wF, yF, mitt - wF, yF);
-
-    // streckade körfältslinjer
-    if (ljus){
-      c.fillStyle = "#efeadd";
-      for (let k = 1; k < R_FALT; k++){
-        const u = k / R_FALT * 2 - 1;
-        const lN = Math.max(wN / 30, 0.4), lF = Math.max(wF / 30, 0.4);
-        rPolygon(mitt + wN * u - lN, yN, mitt + wN * u + lN, yN,
-                 mitt + wF * u + lF, yF, mitt + wF * u - lF, yF);
-      }
-    }
-
-    // vägräcke: små stolpar som rusar förbi och ger fart åt bilden
-    if (i % 2 === 0 && wN > 6){
-      const stolpH = wN * 0.14, stolpB = Math.max(wN * 0.022, 0.6);
-      c.fillStyle = "#d8d3c6";
-      c.fillRect(mitt - wN - kN - stolpB, yN - stolpH, stolpB * 2, stolpH);
-      c.fillRect(mitt + wN + kN - stolpB, yN - stolpH, stolpB * 2, stolpH);
+  // streckade körfältslinjer: 3 m streck var tolfte meter
+  const start = Math.floor(nara / 12) * 12;
+  for (let k = 1; k < R_FALT; k++){
+    const x = -R_VAG_H + k * R_FALT_B;
+    for (let z = start; z < nara + 240; z += 12){
+      if (z + 3 < nara) continue;
+      rYta([[x - 0.09, 0.02, z + 3], [x + 0.09, 0.02, z + 3],
+            [x + 0.09, 0.02, z],     [x - 0.09, 0.02, z]], "#efeadd", 1);
     }
   }
 }
 
-function rPolygon(x1, y1, x2, y2, x3, y3, x4, y4){
-  const c = rCtx;
-  c.beginPath();
-  c.moveTo(x1, y1); c.lineTo(x2, y2); c.lineTo(x3, y3); c.lineTo(x4, y4);
-  c.closePath(); c.fill();
-}
-
-/* ljus dis vid horisonten — binder ihop berg, träd och väg */
-function rRitaDis(){
-  const c = rCtx;
-  const g = c.createLinearGradient(0, R_HORISONT - 26, 0, R_HORISONT + 64);
-  g.addColorStop(0,    "rgba(206,231,243,0.7)");
-  g.addColorStop(0.45, "rgba(206,231,243,0.32)");
-  g.addColorStop(1,    "rgba(206,231,243,0)");
-  c.fillStyle = g;
-  c.fillRect(0, R_HORISONT - 26, R_BRED, 90);
-}
-
-/* ---------- träd och buskar ---------- */
-function rRitaNatur(n){
-  const c = rCtx;
-  const z = n.z - rPos;
-  const w = rVagHalvaVid(z);
-  const br = n.s * w;
-  const x = rXVid(z, n.offset);
-  const y = rYVid(z);
-  if (br < 2.2 || x < -220 || x > R_BRED + 220) return;
-
-  if (n.typ === "buske"){
-    c.fillStyle = "#6fae5c";
-    c.beginPath(); c.ellipse(x, y - br * 0.4, br * 0.9, br * 0.55, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = "#7fbd69";
-    c.beginPath(); c.ellipse(x - br * 0.3, y - br * 0.6, br * 0.5, br * 0.35, 0, 0, Math.PI * 2); c.fill();
-  } else {
-    const h = br * 2.6;
-    c.fillStyle = "rgba(60,80,50,0.18)";
-    c.beginPath(); c.ellipse(x + br * 0.3, y, br * 0.9, br * 0.22, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = "#8a6440";
-    c.fillRect(x - br * 0.12, y - h * 0.42, br * 0.24, h * 0.42);
-    c.fillStyle = "#5f9b4e";
-    c.beginPath(); c.arc(x, y - h * 0.62, br * 0.82, 0, Math.PI * 2); c.fill();
-    c.fillStyle = "#6fae5c";
-    c.beginPath(); c.arc(x - br * 0.28, y - h * 0.78, br * 0.6, 0, Math.PI * 2); c.fill();
-    c.fillStyle = "#7fbd69";
-    c.beginPath(); c.arc(x + br * 0.3, y - h * 0.72, br * 0.45, 0, Math.PI * 2); c.fill();
-  }
-}
-
-/* ---------- skyltporten med svaren ---------- */
-function rRitaPort(){
-  const c = rCtx;
-  const z = rPort.z - rPos;
-  const w = rVagHalvaVid(z);
-  const y = rYVid(z);
-  if (w < 2) return;
-
-  rPort.alternativ.forEach((alt, i) => {
-    const mitt   = rXVid(z, rFaltMitt(i));
-    const tavlaB = w * 0.6;
-    const tavlaH = tavlaB * 0.95;
-    const stolpH = w * 1.0;
-    const topp   = y - stolpH - tavlaH;
-
-    // stolpar
-    c.fillStyle = "#8a6440";
-    const sb = Math.max(tavlaB * 0.04, 0.7);
-    c.fillRect(mitt - tavlaB * 0.3 - sb, topp + tavlaH, sb * 2, stolpH);
-    c.fillRect(mitt + tavlaB * 0.3 - sb, topp + tavlaH, sb * 2, stolpH);
-
-    // skylttavla
-    c.fillStyle = "#f6ead1";
-    c.strokeStyle = "#c08a2b";
-    c.lineWidth = Math.max(tavlaB * 0.035, 1);
-    rRundadRuta(mitt - tavlaB / 2, topp, tavlaB, tavlaH, tavlaB * 0.09);
-    c.fill(); c.stroke();
-
-    // text — bara när skylten hunnit bli läsbar
-    const platsB = tavlaB * 0.88;
-    const platsH = tavlaH * 0.86;
-    const maxPx  = tavlaH * 0.38;
-    let px = maxPx;
-    let rader = rBrytText(alt.text, platsB, px);
-
-    // tre rader får inte plats med full textstorlek — krymp tills de gör det
-    for (let pass = 0; pass < 3; pass++){
-      const passar = Math.min(maxPx, platsH / (rader.length * 1.18));
-      if (Math.abs(passar - px) < 0.15) break;
-      px = passar;
-      rader = rBrytText(alt.text, platsB, px);
-    }
-    if (px < 6) return;
-
-    // ett långt ord som "Breitenfeld" går inte att bryta — krymp i sidled också
-    let bredast = 0;
-    rader.forEach(rad => { bredast = Math.max(bredast, c.measureText(rad).width); });
-    if (bredast > platsB) px *= platsB / bredast;
-
-    c.fillStyle = "#3a2c1c";
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    c.font = "bold " + px.toFixed(1) + "px Segoe UI, system-ui, sans-serif";
-    const radh = px * 1.18;
-    rader.forEach((rad, j) => {
-      c.fillText(rad, mitt, topp + tavlaH / 2 - (rader.length - 1) * radh / 2 + j * radh);
+/* vägräcke: stolpe och balk var tionde meter på båda sidor */
+function rRacke(){
+  const start = Math.floor((rKamZ + 2) / 10) * 10;
+  for (let z = start; z < rKamZ + 140; z += 10){
+    [-1, 1].forEach(s => {
+      const x = s * (R_VAG_H + 1.9);
+      rLada(x, 0.45, z, 0.07, 0.45, 0.07, "#9a948a");
+      rLada(x, 0.72, z + 5, 0.05, 0.16, 5, "#d6d1c4");
     });
+  }
+}
+
+/* texten på en skyltplatta: plattan är vänd rakt mot kameran,
+   så dess framsida blir en rektangel på skärmen */
+function rRitaSkyltText(l){
+  const c = rCtx;
+  const a = rProj(l.tx - l.tb, l.ty + l.th, l.tz);
+  const b = rProj(l.tx + l.tb, l.ty - l.th, l.tz);
+  if (!a || !b) return;
+  const bredd = b.x - a.x, hojd = b.y - a.y;
+  if (bredd < 14 || hojd < 7) return;
+
+  const platsB = bredd * 0.88, platsH = hojd * 0.84;
+  const maxPx = hojd * 0.42;
+  let px = maxPx;
+  let rader = rBrytText(l.text, platsB, px);
+  for (let pass = 0; pass < 3; pass++){
+    const passar = Math.min(maxPx, platsH / (rader.length * 1.18));
+    if (Math.abs(passar - px) < 0.15) break;
+    px = passar;
+    rader = rBrytText(l.text, platsB, px);
+  }
+  if (px < 6) return;
+
+  let bredast = 0;
+  rader.forEach(rad => { bredast = Math.max(bredast, c.measureText(rad).width); });
+  if (bredast > platsB) px *= platsB / bredast;
+
+  c.fillStyle = "#33281a";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.font = "bold " + px.toFixed(1) + "px Segoe UI, system-ui, sans-serif";
+  const radh = px * 1.18;
+  const mx = a.x + bredd / 2, my = a.y + hojd / 2;
+  rader.forEach((rad, j) => {
+    c.fillText(rad, mx, my - (rader.length - 1) * radh / 2 + j * radh);
   });
 }
 
-/* ---------- bilarna ----------
-   Samma form ritas för spelaren och för trafiken, bara olika stor,
-   så en bil långt bort ser ut som samma bil fast mindre. */
-function rRitaFordon(x, markY, b, farg, mork, lut){
+function rRitaKrockblink(){
   const c = rCtx;
-  const h = b * 0.82;
-
-  c.save();
-  c.translate(x, markY);
-  if (lut) c.rotate(lut);
-
-  // skugga på asfalten
-  c.fillStyle = "rgba(40,50,35,0.28)";
-  c.beginPath(); c.ellipse(0, -b * 0.03, b * 0.56, b * 0.12, 0, 0, Math.PI * 2); c.fill();
-
-  // bakhjul
-  c.fillStyle = "#2f2f2f";
-  rRundadRuta(-b * 0.52, -h * 0.46, b * 0.17, h * 0.44, b * 0.04); c.fill();
-  rRundadRuta( b * 0.35, -h * 0.46, b * 0.17, h * 0.44, b * 0.04); c.fill();
-
-  // underrede: lite smalare upptill, det ger djup åt formen
-  const kropp = c.createLinearGradient(-b * 0.5, 0, b * 0.5, 0);
-  kropp.addColorStop(0,    mork);
-  kropp.addColorStop(0.28, farg);
-  kropp.addColorStop(0.72, farg);
-  kropp.addColorStop(1,    mork);
-  c.fillStyle = kropp;
-  rPolyRund([
-    [-b * 0.5,  -h * 0.1], [ b * 0.5,  -h * 0.1],
-    [ b * 0.45, -h * 0.62], [-b * 0.45, -h * 0.62],
-  ], b * 0.09);
-  c.fill();
-
-  // tak och bakruta
-  c.fillStyle = kropp;
-  rPolyRund([
-    [-b * 0.43, -h * 0.58], [ b * 0.43, -h * 0.58],
-    [ b * 0.33, -h * 1.02], [-b * 0.33, -h * 1.02],
-  ], b * 0.08);
-  c.fill();
-
-  // takets ljusa ovansida
-  c.fillStyle = "rgba(255,255,255,0.22)";
-  rPolyRund([
-    [-b * 0.33, -h * 1.02], [ b * 0.33, -h * 1.02],
-    [ b * 0.3,  -h * 0.94], [-b * 0.3,  -h * 0.94],
-  ], b * 0.03);
-  c.fill();
-
-  // bakrutan
-  c.fillStyle = "#b6d6e6";
-  rPolyRund([
-    [-b * 0.33, -h * 0.66], [ b * 0.33, -h * 0.66],
-    [ b * 0.27, -h * 0.96], [-b * 0.27, -h * 0.96],
-  ], b * 0.05);
-  c.fill();
-  c.fillStyle = "rgba(255,255,255,0.35)";
-  rPolyRund([
-    [-b * 0.3, -h * 0.9], [-b * 0.05, -h * 0.9],
-    [-b * 0.12, -h * 0.68], [-b * 0.28, -h * 0.68],
-  ], b * 0.03);
-  c.fill();
-
-  // stötfångare, lyktor och skylt
-  c.fillStyle = "rgba(0,0,0,0.22)";
-  rRundadRuta(-b * 0.48, -h * 0.17, b * 0.96, h * 0.1, b * 0.03); c.fill();
-  c.fillStyle = "#ffcf72";
-  rRundadRuta(-b * 0.46, -h * 0.42, b * 0.2, h * 0.14, b * 0.03); c.fill();
-  rRundadRuta( b * 0.26, -h * 0.42, b * 0.2, h * 0.14, b * 0.03); c.fill();
-  if (b > 40){
-    c.fillStyle = "#efeadd";
-    rRundadRuta(-b * 0.11, -h * 0.38, b * 0.22, h * 0.1, b * 0.02); c.fill();
-  }
-
-  c.restore();
-}
-
-function rRitaTrafik(bil){
-  const z = bil.z - rPos;
-  const w = rVagHalvaVid(z);
-  const b = w * 0.4;
-  if (b < 2) return;
-  rRitaFordon(rXVid(z, bil.x), rYVid(z), b, bil.farg, bil.mork, 0);
-}
-
-function rRitaBil(){
-  const x = R_BRED / 2 + rBilX * R_BIL_HALVA;
-  const skak = Math.sin(rPos / 260) * (rFart / R_MAX_FART) * 1.4;
-  const blinkar = rKrockBlink > 0 && Math.floor(rKrockBlink * 14) % 2 === 0;
-  rRitaFordon(x, R_BIL_Y + skak, R_BIL_B,
-    blinkar ? "#e8e2d6" : "#c4482f",
-    blinkar ? "#b5afa2" : "#8f3220",
-    rLutning);
-}
-
-/* ---------- former ---------- */
-function rRundadRuta(x, y, b, h, r){
-  const c = rCtx;
-  r = Math.max(Math.min(r, b / 2, h / 2), 0);
-  c.beginPath();
-  c.moveTo(x + r, y);
-  c.arcTo(x + b, y,     x + b, y + h, r);
-  c.arcTo(x + b, y + h, x,     y + h, r);
-  c.arcTo(x,     y + h, x,     y,     r);
-  c.arcTo(x,     y,     x + b, y,     r);
-  c.closePath();
-}
-
-/* polygon med rundade hörn — används till bilens trapetsformer */
-function rPolyRund(p, r){
-  const c = rCtx;
-  c.beginPath();
-  for (let i = 0; i < p.length; i++){
-    const fore  = p[(i - 1 + p.length) % p.length];
-    const nu    = p[i];
-    const efter = p[(i + 1) % p.length];
-    if (i === 0) c.moveTo((fore[0] + nu[0]) / 2, (fore[1] + nu[1]) / 2);
-    c.arcTo(nu[0], nu[1], (nu[0] + efter[0]) / 2, (nu[1] + efter[1]) / 2, r);
-  }
-  c.closePath();
+  c.fillStyle = "rgba(220,70,40," + (rSkakning * 0.3).toFixed(3) + ")";
+  c.fillRect(0, 0, rB, rH);
 }
 
 /* dela upp en text på flera rader så den får plats på skylten */
@@ -669,12 +653,18 @@ function rBrytText(text, maxBredd, px){
 
 /* ---------- slut ---------- */
 function rSlut(){
+  if (rLage === "slut") return;
   rLage = "slut";
   if (rLoopId){ cancelAnimationFrame(rLoopId); rLoopId = null; }
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+
+  const slutkord = rKrockar > 0 && rLiv <= 0;
   visaResultat({
     spel: "race",
     namn: "Kungaracet",
-    rubrik: (!rLugnt && rLiv <= 0) ? "💥 Du körde av vägen!" : "🏁 Loppet är kört!",
+    rubrik: slutkord ? "🚗💥 Totalkvaddad!"
+          : (!rLugnt && rLiv <= 0) ? "💥 Du körde av vägen!"
+          : "🏁 Loppet är kört!",
     poang: rPoang,
     ratt: rIndex - rMissade.length,
     totalt: rIndex,

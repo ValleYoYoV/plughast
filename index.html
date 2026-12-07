@@ -199,9 +199,32 @@
     padding:8px;margin-top:12px;
   }
   #r-canvas{
-    display:block;width:100%;max-width:560px;margin:0 auto;border-radius:10px;
-    touch-action:none;cursor:pointer;background:#9fd4f0;
+    display:block;width:100%;max-width:760px;aspect-ratio:16/9;margin:0 auto;
+    border-radius:10px;touch-action:none;cursor:pointer;background:#8ecbee;
   }
+  .banknappar{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:10px;flex-wrap:wrap}
+  .helskarm{
+    font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;
+    background:var(--pergament);color:var(--blck);border:2px solid var(--kant);
+    border-radius:12px;padding:9px 16px;
+  }
+
+  /* ---------- helskärm: banan tar hela rutan, frågan ligger kvar ovanför ---------- */
+  #vy-race:fullscreen{
+    background:var(--papper);padding:8px 14px 12px;overflow:hidden;
+    display:flex;flex-direction:column;gap:6px;
+  }
+  #vy-race:fullscreen .avsluta,
+  #vy-race:fullscreen .ratt-hjalp{display:none}
+  #vy-race:fullscreen .kort{margin:0;padding:8px 14px;flex:0 0 auto;max-height:34vh;overflow-y:auto}
+  #vy-race:fullscreen .fraga{font-size:clamp(16px,2.2vh,24px);margin:4px 0}
+  #vy-race:fullscreen .banruta{
+    flex:1 1 auto;min-height:0;margin-top:0;display:flex;flex-direction:column;gap:8px;
+  }
+  #vy-race:fullscreen #r-canvas{
+    flex:1 1 auto;min-height:0;width:100%;height:100%;max-width:none;aspect-ratio:auto;
+  }
+  #vy-race:fullscreen .banknappar{flex:0 0 auto}
   .ratt-hjalp{text-align:center;font-size:13px;color:var(--blck-ljus);margin:10px 0 0}
   .pilar{display:flex;gap:10px;justify-content:center;margin-top:10px}
   .pil{
@@ -364,12 +387,13 @@
       <button class="knapp bla stor gomd" id="r-vidare">Kör vidare →</button>
     </div>
     <div class="banruta">
-      <canvas id="r-canvas" width="640" height="420"></canvas>
-      <div class="pilar">
+      <canvas id="r-canvas" width="960" height="540"></canvas>
+      <div class="banknappar">
         <button class="pil" id="r-vanster" aria-label="Kör vänster">◀</button>
+        <button class="helskarm" id="r-helskarm">⛶ Helskärm</button>
         <button class="pil" id="r-hoger" aria-label="Kör höger">▶</button>
       </div>
-      <p class="ratt-hjalp">Styr med <kbd>←</kbd> <kbd>→</kbd>, pilknapparna, eller peka på banan<br>Kör om de andra bilarna för bonuspoäng — men kör inte in i dem</p>
+      <p class="ratt-hjalp">Styr med <kbd>←</kbd> <kbd>→</kbd>, pilknapparna, eller peka på banan · <kbd>F</kbd> för helskärm<br>Kör om de andra bilarna för bonuspoäng — kör du in i en förlorar du ett liv</p>
     </div>
   </section>
 
@@ -495,6 +519,13 @@ $("r-vidare").onclick = rVidare;
 $("r-vanster").onclick = () => rStyr(-1);
 $("r-hoger").onclick   = () => rStyr(1);
 
+$("r-helskarm").onclick = rHelskarm;
+window.addEventListener("resize", () => { if (!$("vy-race").classList.contains("gomd")) rMatCanvas(); });
+document.addEventListener("fullscreenchange", () => {
+  $("r-helskarm").textContent = document.fullscreenElement ? "⛶ Avsluta helskärm" : "⛶ Helskärm";
+  rMatCanvas();
+});
+
 $("r-canvas").addEventListener("pointerdown", e => { e.preventDefault(); rSiktaPaX(e.clientX); });
 $("r-canvas").addEventListener("pointermove", e => { if (e.buttons) rSiktaPaX(e.clientX); });
 
@@ -520,6 +551,7 @@ document.addEventListener("keydown", e => {
     if (e.key === "ArrowLeft"  || e.key === "a" || e.key === "A"){ e.preventDefault(); rStyr(-1); }
     if (e.key === "ArrowRight" || e.key === "d" || e.key === "D"){ e.preventDefault(); rStyr(1); }
     if ((e.key === "Enter" || e.key === " ") && rLage === "facit"){ e.preventDefault(); rVidare(); }
+    if (e.key === "f" || e.key === "F"){ e.preventDefault(); rHelskarm(); }
   }
 });
 
