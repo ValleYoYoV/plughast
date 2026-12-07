@@ -10,7 +10,7 @@
 
 /* ---------- vägen och världen ---------- */
 const R_FALT     = 3;
-const R_FALT_B   = 3.6;                        // körfältsbredd
+const R_FALT_B   = 3.9;                        // körfältsbredd (lite bredare än verkligt, ger plats åt större skyltar)
 const R_VAG_H    = R_FALT * R_FALT_B / 2;      // halv vägbredd, 5.4 m
 const R_SYN      = 420;                        // så långt man ser
 const R_ANTAL    = 15;                         // frågor per omgång
@@ -27,10 +27,10 @@ const R_OSARBAR    = 2;      // sekunder utan risk efter en krock
 const R_TRAFIK_LUCKA = 35;   // meter mellan två trafikbilar, så aldrig fler än ett körfält är upptaget
 
 /* ---------- kameran ---------- */
-const R_KAM_BAK  = 11;       // kameran ligger så här långt bakom bilen
+const R_KAM_BAK  = 12.5;     // kameran ligger så här långt bakom bilen
 const R_KAM_H    = 3.1;      // och så här högt över vägen
 const R_KAM_FOLJ = 0.65;     // hur mycket kameran följer med i sidled
-const R_FOV      = 62;       // vågrätt synfält i grader
+const R_FOV      = 54;       // vågrätt synfält — smalare zoomar in och gör skyltarna läsbara längre bort
 
 let rB = 960, rH = 540;      // canvasens pixelstorlek (ändras i helskärm)
 let rF = 1, rHorY = 1;       // brännvidd och horisontens y
@@ -49,6 +49,7 @@ let rPort = null;            // { z, alternativ:[{text,ratt}] }
 let rTrafik = [], rNatur = [], rNastaBil = 0;
 let rOsarbar = 0, rSkakning = 0, rKrockar = 0;
 let rSistTid = 0, rLoopId = null;
+let rSistaTextPx = 0;        // textstorleken på senast ritade skylt, i bildpunkter
 
 function rFaltX(i){ return (i - (R_FALT - 1) / 2) * R_FALT_B; }
 function rLerp(a, b, t){ return a + (b - a) * t; }
@@ -192,7 +193,7 @@ function rModellTrad(tx, tz, s){
    under, och stolpar bara i vägrenen — som en riktig vägportal */
 function rModellPort(){
   const z = rPort.z;
-  const balkY = 6.8, tavlaB = 1.6, tavlaH = 1.3, tavlaY = 5.3;
+  const balkY = 7.6, tavlaB = 1.85, tavlaH = 1.5, tavlaY = 5.9;
   const stolpX = R_VAG_H + 0.7;
 
   rLada(-stolpX, balkY / 2, z, 0.16, balkY / 2, 0.16, "#8f8678");
@@ -257,6 +258,12 @@ function rLaddaFraga(){
 
   rPort = { z: rPos + R_PORT_AVST, alternativ };
   rTrafikFlyttaUndan();
+
+  // körfältstavlan: samma text som på skyltarna, men alltid läsbar
+  const pilar = ["◀ Vänster", "▲ Mitten", "▶ Höger"];
+  $("r-falttavla").innerHTML = alternativ.map((a, i) =>
+    `<div class="faltval"><span class="faltpil">${pilar[i]}</span><b>${a.text}</b></div>`).join("");
+  rSistFalt = -1;
 
   $("r-raknare").textContent = `Fråga ${rIndex + 1} av ${rOmgang.length}`;
   $("r-kalla").classList.toggle("gomd", !f.n);
@@ -343,7 +350,13 @@ function rVidare(){
   rLaddaFraga();
 }
 
+let rSistFalt = -1;
 function rHud(){
+  if (rBilFalt !== rSistFalt){
+    rSistFalt = rBilFalt;
+    const t = $("r-falttavla");
+    for (let i = 0; i < t.children.length; i++) t.children[i].classList.toggle("har", i === rBilFalt);
+  }
   $("r-poang").textContent = rPoang;
   $("r-fart").textContent  = Math.round(rFart * 3.6) + " km/h";
   $("r-meter").textContent = Math.round(rMeter) + " m";
@@ -602,27 +615,28 @@ function rRitaSkyltText(l){
   const bredd = b.x - a.x, hojd = b.y - a.y;
   if (bredd < 14 || hojd < 7) return;
 
-  const platsB = bredd * 0.88, platsH = hojd * 0.84;
-  const maxPx = hojd * 0.42;
+  const platsB = bredd * 0.93, platsH = hojd * 0.88;
+  const maxPx = hojd * 0.46;
   let px = maxPx;
   let rader = rBrytText(l.text, platsB, px);
   for (let pass = 0; pass < 3; pass++){
-    const passar = Math.min(maxPx, platsH / (rader.length * 1.18));
+    const passar = Math.min(maxPx, platsH / (rader.length * 1.1));
     if (Math.abs(passar - px) < 0.15) break;
     px = passar;
     rader = rBrytText(l.text, platsB, px);
   }
-  if (px < 6) return;
+  if (px < 5.5) return;
 
   let bredast = 0;
   rader.forEach(rad => { bredast = Math.max(bredast, c.measureText(rad).width); });
   if (bredast > platsB) px *= platsB / bredast;
 
+  rSistaTextPx = px;          // sparas så testriggen kan mäta läsbarheten
   c.fillStyle = "#33281a";
   c.textAlign = "center";
   c.textBaseline = "middle";
   c.font = "bold " + px.toFixed(1) + "px Segoe UI, system-ui, sans-serif";
-  const radh = px * 1.18;
+  const radh = px * 1.1;
   const mx = a.x + bredd / 2, my = a.y + hojd / 2;
   rader.forEach((rad, j) => {
     c.fillText(rad, mx, my - (rader.length - 1) * radh / 2 + j * radh);

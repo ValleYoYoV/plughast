@@ -202,6 +202,22 @@
     display:block;width:100%;max-width:760px;aspect-ratio:16/9;margin:0 auto;
     border-radius:10px;touch-action:none;cursor:pointer;background:#8ecbee;
   }
+  .falttavla{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:0 0 8px}
+  .faltval{
+    background:var(--pergament);border:2px solid var(--kant);border-radius:10px;
+    padding:6px 6px 7px;text-align:center;line-height:1.2;
+  }
+  .faltval .faltpil{display:block;font-size:12px;color:var(--blck-ljus);margin-bottom:2px}
+  .faltval b{font-size:clamp(13px,1.9vh,17px);word-break:break-word}
+  .faltval.har{background:var(--guld-ljus);border-color:var(--guld);box-shadow:inset 0 0 0 2px #fff6e0}
+  /* på en stor skärm får banan bryta ut ur sidans spalt — större bild
+     betyder att skylttexten går att läsa längre bort */
+  @media (min-width: 880px){
+    #vy-race .banruta{
+      width:min(1180px, 94vw, 105vh);margin-left:50%;transform:translateX(-50%);
+    }
+    #vy-race #r-canvas{max-width:none}
+  }
   .banknappar{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:10px;flex-wrap:wrap}
   .helskarm{
     font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;
@@ -220,11 +236,13 @@
   #vy-race:fullscreen .fraga{font-size:clamp(16px,2.2vh,24px);margin:4px 0}
   #vy-race:fullscreen .banruta{
     flex:1 1 auto;min-height:0;margin-top:0;display:flex;flex-direction:column;gap:8px;
+    width:auto;margin-left:0;transform:none;   /* nollställ utbrytningen ovan */
   }
   #vy-race:fullscreen #r-canvas{
     flex:1 1 auto;min-height:0;width:100%;height:100%;max-width:none;aspect-ratio:auto;
   }
   #vy-race:fullscreen .banknappar{flex:0 0 auto}
+  #vy-race:fullscreen .falttavla{flex:0 0 auto;margin-bottom:6px}
   .ratt-hjalp{text-align:center;font-size:13px;color:var(--blck-ljus);margin:10px 0 0}
   .pilar{display:flex;gap:10px;justify-content:center;margin-top:10px}
   .pil{
@@ -387,13 +405,14 @@
       <button class="knapp bla stor gomd" id="r-vidare">Kör vidare →</button>
     </div>
     <div class="banruta">
+      <div class="falttavla" id="r-falttavla"></div>
       <canvas id="r-canvas" width="960" height="540"></canvas>
       <div class="banknappar">
         <button class="pil" id="r-vanster" aria-label="Kör vänster">◀</button>
         <button class="helskarm" id="r-helskarm">⛶ Helskärm</button>
         <button class="pil" id="r-hoger" aria-label="Kör höger">▶</button>
       </div>
-      <p class="ratt-hjalp">Styr med <kbd>←</kbd> <kbd>→</kbd>, pilknapparna, eller peka på banan · <kbd>F</kbd> för helskärm<br>Kör om de andra bilarna för bonuspoäng — kör du in i en förlorar du ett liv</p>
+      <p class="ratt-hjalp">Styr med <kbd>←</kbd> <kbd>→</kbd>, pilknapparna, eller peka på banan · <kbd>F</kbd> för helskärm<br>Rutorna ovanför banan visar vad som står på skyltarna — den gula är ditt körfält<br>Kör om de andra bilarna för bonuspoäng — kör du in i en förlorar du ett liv</p>
     </div>
   </section>
 
