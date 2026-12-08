@@ -20,7 +20,7 @@ const R_START_FART = 28;     // m/s = 101 km/h
 const R_FART_UPP   = 2.6;
 const R_MAX_FART   = 44;     // 158 km/h
 
-const R_TRAFIK_MAX = 5;
+const R_TRAFIK_MAX = 1;      // en trafikbil i taget pa vagen
 const R_TRAFIK_FRI = 32;     // meter fritt runt skylten
 const R_OMKORNING  = 25;
 const R_OSARBAR    = 2;      // sekunder utan risk efter en krock
@@ -451,8 +451,8 @@ function rTrangt(z){
 
 function rNyTrafikbil(){
   const falt = Math.floor(Math.random() * R_FALT);
-  const fart = 9 + Math.random() * 9;          // 32–65 km/h, en lastbil i backen
-  let z = rPos + 190 + Math.random() * 200;
+  const fart = 7 + Math.random() * 8;          // 25–54 km/h, en långtradare i uppförsbacke
+  let z = rPos + 110 + Math.random() * 80;
   for (let n = 0; n < 5 && (rIVagen(z, fart) || rTrangt(z)); n++) z += 45;
   if (rIVagen(z, fart) || rTrangt(z)) return null;
   const f = R_TRAFIKFARGER[Math.floor(Math.random() * R_TRAFIKFARGER.length)];
@@ -482,7 +482,7 @@ function rTrafikSteg(dt){
 
   rNastaBil -= dt;
   if (rNastaBil <= 0 && rTrafik.length < R_TRAFIK_MAX){
-    rNastaBil = 0.7 + Math.random() * 1.3;
+    rNastaBil = 1.5 + Math.random() * 1.8;
     const ny = rNyTrafikbil();
     if (ny) rTrafik.push(ny);
   }
